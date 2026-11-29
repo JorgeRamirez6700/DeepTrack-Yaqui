@@ -21,6 +21,14 @@ class ProduccionConfigTest {
         assertThrows(com.deeptrack.exception.ApiException.class,modo::exigirEscritura);
         assertThrows(IllegalStateException.class,()->new ProduccionConfig().dataSource(env));
     }
+    @Test void escrituraSoloEnH2LocalExplicitamenteHabilitado() {
+        var env=new MockEnvironment().withProperty("deeptrack.telemetria.escritura","true")
+            .withProperty("spring.datasource.url","jdbc:h2:mem:qa");
+        env.setActiveProfiles("test");
+        assertTrue(new ModoOperacion(env).escrituraSondas());
+        env.setProperty("spring.datasource.url","jdbc:sqlserver://sql.example:1433");
+        assertFalse(new ModoOperacion(env).escrituraSondas());
+    }
     @Test void httpsNoConfiaDirectamenteEnCabecera() throws Exception {
         var req=new MockHttpServletRequest("POST","/api/auth/login");
         req.addHeader("X-Forwarded-Proto","https");

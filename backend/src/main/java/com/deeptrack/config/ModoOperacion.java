@@ -13,8 +13,9 @@ public final class ModoOperacion {
 
     public ModoOperacion(Environment env) {
         institucional = env.acceptsProfiles(Profiles.of("prod"));
-        escritura = !institucional && env.acceptsProfiles(Profiles.of("dev"))
-                && env.getProperty("deeptrack.telemetria.escritura", Boolean.class, false);
+        escritura = !institucional && env.acceptsProfiles(Profiles.of("dev","test"))
+                && env.getProperty("deeptrack.telemetria.escritura", Boolean.class, false)
+                && env.getProperty("spring.datasource.url", "").startsWith("jdbc:h2:");
     }
 
     public boolean institucional() { return institucional; }

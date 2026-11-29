@@ -31,6 +31,9 @@ public class ProduccionConfig {
                 || env.acceptsProfiles(Profiles.of("dev"))
                 || !"validate".equals(env.getProperty("spring.jpa.hibernate.ddl-auto"))
                 || !"never".equals(env.getProperty("spring.sql.init.mode"))
+                || env.getProperty("spring.jpa.generate-ddl",Boolean.class,false)
+                || !"validate".equals(env.getProperty("spring.jpa.properties.hibernate.hbm2ddl.auto","validate"))
+                || !"none".equals(env.getProperty("spring.jpa.properties.jakarta.persistence.schema-generation.database.action","none"))
                 || !"127.0.0.1".equals(env.getProperty("server.address"))
                 || !env.getProperty("server.servlet.session.cookie.secure",Boolean.class,false))
             throw new IllegalStateException("Perfil prod no autorizado o configuración de seguridad incompatible");
