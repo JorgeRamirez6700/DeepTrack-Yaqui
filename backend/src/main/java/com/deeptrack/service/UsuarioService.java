@@ -3,7 +3,6 @@ package com.deeptrack.service;
 import com.deeptrack.dto.UsuarioDTO;
 import com.deeptrack.dto.UsuarioUpdateRequest;
 import org.springframework.transaction.annotation.Transactional;
-import java.nio.charset.StandardCharsets;
 import com.deeptrack.dto.UsuarioRequest;
 import com.deeptrack.exception.ApiException;
 import com.deeptrack.model.Usuario;
@@ -18,10 +17,12 @@ public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditoriaService auditoria;
 
-    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
+    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, AuditoriaService auditoria) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
+        this.auditoria = auditoria;
     }
 
     public List<UsuarioDTO> listar() {
@@ -32,8 +33,8 @@ public class UsuarioService {
     @Transactional
     public UsuarioDTO crear(UsuarioRequest req) {
         String login = req.usuarioLogin().trim();
-        if (req.password().getBytes(StandardCharsets.UTF_8).length > 72)
-            throw ApiException.badRequest("La contraseña supera 72 bytes UTF-8");
+        if (req.password().codePointCount(0, req.password().length()) < 15 || req.password().length() > 128)
+            throw ApiException.badRequest("La contraseña debe tener entre 15 y 128 caracteres");
         if (usuarioRepository.existsByUsuarioLogin(login)) {
             throw ApiException.conflict("Ya existe el usuario " + req.usuarioLogin());
         }
@@ -43,7 +44,9 @@ public class UsuarioService {
         u.setPasswordHash(passwordEncoder.encode(req.password()));
         u.setRol(req.rol() == null ? "CONSULTA" : req.rol());
         u.setEstado("ACTIVO");
-        return toDto(usuarioRepository.save(u));
+        Usuario guardado = usuarioRepository.save(u);
+        auditoria.cambio("USUARIO_ALTA", guardado.getUsuarioLogin(), "Rol: " + guardado.getRol());
+        return toDto(guardado);
     }
 
     @Transactional
@@ -54,10 +57,14 @@ public class UsuarioService {
                 && (!"ADMINISTRADOR".equals(req.rol()) || !"ACTIVO".equals(req.estado()))) {
             throw ApiException.conflict("No puedes desactivar tu cuenta ni retirar tu propio rol de administrador");
         }
+        String antes = u.getRol() + "/" + u.getEstado();
+        if (!u.getRol().equals(req.rol()) || !u.getEstado().equals(req.estado())) u.renovarRevisionSeguridad();
         u.setNombreCompleto(req.nombreCompleto().trim());
         u.setRol(req.rol());
         u.setEstado(req.estado());
-        return toDto(usuarioRepository.save(u));
+        Usuario guardado = usuarioRepository.save(u);
+        auditoria.cambio("USUARIO_EDICION", guardado.getUsuarioLogin(), antes + " -> " + guardado.getRol() + "/" + guardado.getEstado());
+        return toDto(guardado);
     }
 
     private UsuarioDTO toDto(Usuario u) {

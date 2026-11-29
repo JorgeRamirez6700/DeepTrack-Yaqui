@@ -26,7 +26,8 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        auth = new AuthService(usuarios, encoder);
+        when(encoder.encode(anyString())).thenReturn("hash-ficticio");
+        auth = new AuthService(usuarios, encoder, mock(AuditoriaService.class));
     }
 
     private Usuario usuario(String estado) {
@@ -44,7 +45,7 @@ class AuthServiceTest {
         when(usuarios.findByUsuarioLogin("analista")).thenReturn(Optional.of(usuario("ACTIVO")));
         when(encoder.matches("correcta", "hash-de-prueba")).thenReturn(true);
 
-        LoginResponse respuesta = auth.login(new LoginRequest("analista", "correcta"));
+        LoginResponse respuesta = auth.login(new LoginRequest("analista", "correcta")).usuario();
 
         assertEquals("analista", respuesta.usuario());
         assertEquals("ANALISTA", respuesta.rol());
@@ -68,7 +69,7 @@ class AuthServiceTest {
         ApiException ex = assertThrows(ApiException.class,
                 () -> auth.login(new LoginRequest("analista", "correcta")));
         assertEquals(401, ex.getStatus().value());
-        verifyNoInteractions(encoder);
+        verify(encoder).matches(anyString(), eq("hash-ficticio"));
     }
 
     @Test
@@ -78,6 +79,6 @@ class AuthServiceTest {
         ApiException ex = assertThrows(ApiException.class,
                 () -> auth.login(new LoginRequest("desconocido", "cualquiera")));
         assertEquals(401, ex.getStatus().value());
-        verifyNoInteractions(encoder);
+        verify(encoder).matches(anyString(), eq("hash-ficticio"));
     }
 }

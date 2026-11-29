@@ -1,6 +1,7 @@
 package com.deeptrack.service;
 
 import com.deeptrack.dto.LecturaPuntoDTO;
+import com.deeptrack.config.ModoOperacion;
 import com.deeptrack.dto.SondaDTO;
 import com.deeptrack.dto.SondaRequest;
 import com.deeptrack.exception.ApiException;
@@ -25,15 +26,22 @@ public class SondaService {
     private final LecturaRepository lecturaRepository;
     private final double umbralAlertaMetros;
     private final long vigenciaHoras;
+    private final AuditoriaService auditoria;
+    private final ModoOperacion modo;
+    private final boolean alertaHabilitada;
 
     public SondaService(SondaRepository sondaRepository,
                         LecturaRepository lecturaRepository,
                         @Value("${deeptrack.alerta.umbral-metros:20}") double umbralAlertaMetros,
-                        @Value("${deeptrack.monitoreo.vigencia-horas:0}") long vigenciaHoras) {
+                        @Value("${deeptrack.monitoreo.vigencia-horas:0}") long vigenciaHoras, AuditoriaService auditoria, ModoOperacion modo,
+                        @Value("${deeptrack.alerta.habilitada:true}") boolean alertaHabilitada) {
         this.sondaRepository = sondaRepository;
         this.lecturaRepository = lecturaRepository;
         this.umbralAlertaMetros = umbralAlertaMetros;
         this.vigenciaHoras = vigenciaHoras;
+        this.auditoria = auditoria;
+        this.modo = modo;
+        this.alertaHabilitada = alertaHabilitada;
     }
 
     /** RF-02 / RF-03: todas las sondas con su última lectura. */
@@ -58,6 +66,7 @@ public class SondaService {
     /** HU-10: alta de sonda. */
     @Transactional
     public SondaDTO crear(SondaRequest req) {
+        modo.exigirEscritura();
         validarLectura(req.profundidadActual());
         String idNormalizado = req.idSonda().trim();
         if (sondaRepository.existsById(idNormalizado)) {
@@ -68,17 +77,26 @@ public class SondaService {
         aplicarCampos(sonda, req);
         sondaRepository.save(sonda);
         registrarLecturaSiActiva(sonda, req.profundidadActual());
+        auditoria.cambio("SONDA_ALTA", sonda.getIdSonda(), "Estado: " + sonda.getEstado());
         return toDto(sonda);
     }
 
     /** HU-11: edición de sonda. El ID no cambia. */
     @Transactional
     public SondaDTO actualizar(String idSonda, SondaRequest req) {
+        modo.exigirEscritura();
         validarLectura(req.profundidadActual());
         Sonda sonda = buscar(idSonda);
+        String estadoAnterior = sonda.getEstado();
+        java.util.List<String> campos = new java.util.ArrayList<>();
+        if (!java.util.Objects.equals(sonda.getCuadrante(), req.cuadrante().trim())) campos.add("cuadrante");
+        if (!java.util.Objects.equals(sonda.getLatitud(), req.latitud()) || !java.util.Objects.equals(sonda.getLongitud(), req.longitud())) campos.add("ubicación");
         aplicarCampos(sonda, req);
+        if (!estadoAnterior.equals(sonda.getEstado())) campos.add("estado");
+        if (req.profundidadActual() != null) campos.add("lectura solicitada");
         sondaRepository.save(sonda);
         registrarLecturaSiActiva(sonda, req.profundidadActual());
+        auditoria.cambio("SONDA_EDICION", idSonda, estadoAnterior + " -> " + sonda.getEstado() + "; " + String.join(", ", campos));
         return toDto(sonda);
     }
 
@@ -88,12 +106,15 @@ public class SondaService {
      */
     @Transactional
     public void eliminar(String idSonda) {
+        modo.exigirEscritura();
         Sonda sonda = buscar(idSonda);
         if ("RETIRADA".equals(sonda.getEstado())) {
             throw ApiException.conflict("La sonda ya se encuentra retirada");
         }
+        String estadoAnterior = sonda.getEstado();
         sonda.setEstado("RETIRADA");
         sondaRepository.save(sonda);
+        auditoria.cambio("SONDA_RETIRO", idSonda, estadoAnterior + " -> RETIRADA");
     }
 
     /** RF-04 / RF-05: serie histórica (dia | semana | mes | 6meses | anio). */
@@ -167,9 +188,10 @@ public class SondaService {
     private SondaDTO toDto(Sonda s, Lectura ultima, LocalDateTime ahora) {
         Double actual = ultima == null ? null : ultima.getProfundidadM();
         LocalDateTime fecha = ultima == null ? null : ultima.getFechaHora();
-        boolean enAlerta = "ACTIVA".equals(s.getEstado()) && actual != null
-                && Double.isFinite(actual) && actual > umbralAlertaMetros;
+        boolean evaluada = alertaHabilitada && "ACTIVA".equals(s.getEstado()) && actual != null
+                && Double.isFinite(actual) && fecha != null && !fecha.isAfter(ahora);
+        boolean enAlerta = evaluada && actual > umbralAlertaMetros;
         return new SondaDTO(s.getIdSonda(), s.getCuadrante(), s.getLatitud(), s.getLongitud(),
-                s.getEstado(), actual, enAlerta, fecha, VigenciaLectura.evaluar(fecha, ahora, vigenciaHoras));
+                s.getEstado(), actual, enAlerta, fecha, VigenciaLectura.evaluar(fecha, ahora, vigenciaHoras), evaluada);
     }
 }

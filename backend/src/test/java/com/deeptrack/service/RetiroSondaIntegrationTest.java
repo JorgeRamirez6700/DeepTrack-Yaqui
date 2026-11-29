@@ -27,7 +27,8 @@ import static org.junit.jupiter.api.Assertions.*;
     "spring.datasource.username=sa",
     "spring.datasource.password=",
     "spring.jpa.hibernate.ddl-auto=create-drop",
-    "spring.h2.console.enabled=false"
+    "spring.h2.console.enabled=false",
+    "deeptrack.telemetria.escritura=true"
 })
 @ActiveProfiles("test")
 @Transactional

@@ -64,3 +64,13 @@ test('clasificación compartida preserva estados y distingue valores ausentes o 
     }
   }
 });
+
+test('sin criterio o fecha futura no se presenta una medición como normal', () => {
+  const base={idSonda:'QA',cuadrante:'QA',estado:'ACTIVA',profundidadActual:12,enAlerta:false};
+  const sinCriterio={...base,alertaEvaluada:false};
+  const futura={...base,vigenciaLectura:'FECHA_FUTURA'};
+  assert.equal(condicionSonda(sinCriterio),'unassessed');
+  assert.equal(condicionSonda(futura),'unassessed');
+  assert.equal(filtrarSondas([sinCriterio,futura],'','normal').length,0);
+  assert.equal(filtrarSondas([sinCriterio,futura],'','unassessed').length,2);
+});

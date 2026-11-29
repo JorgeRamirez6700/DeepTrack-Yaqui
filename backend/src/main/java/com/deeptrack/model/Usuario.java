@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "usuario")
 public class Usuario {
 
@@ -33,6 +34,12 @@ public class Usuario {
     /** ACTIVO | INACTIVO */
     @Column(name = "estado", nullable = false, length = 20)
     private String estado = "ACTIVO";
+
+    @Column(name="revision_seguridad", length=36)
+    private String revisionSeguridad;
+
+    public String getRevisionSeguridad() { return revisionSeguridad; }
+    public void renovarRevisionSeguridad() { revisionSeguridad = java.util.UUID.randomUUID().toString(); }
 
     public Long getIdUsuario() { return idUsuario; }
     public void setIdUsuario(Long idUsuario) { this.idUsuario = idUsuario; }

@@ -20,7 +20,7 @@ import java.util.List;
  * No se ejecuta con el perfil "prod", así que jamás escribe en la BD de TI.
  */
 @Component
-@Profile("dev")
+@Profile("dev & !prod")
 public class DevDataSeeder implements CommandLineRunner {
 
     private final SondaRepository sondaRepository;

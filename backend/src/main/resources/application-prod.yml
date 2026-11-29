@@ -1,24 +1,44 @@
-# Perfil de producción: SQL Server (BD_Pozos_Yaqui, proporcionada por Tecnologías).
-# Las credenciales se pasan por variables de entorno; nunca se escriben aquí.
-#   DB_URL      ej. jdbc:sqlserver://HOST:1433;databaseName=BD_Pozos_Yaqui;encrypt=true;trustServerCertificate=true
-#   DB_USER
-#   DB_PASSWORD
+# Producción: base de aplicación separada; vistas de telemetría de solo lectura.
+# Ver docs/ITERACION_20.md y deploy/sqlserver/README.md antes de habilitar.
 spring:
   datasource:
     url: ${DB_URL}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
     driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+  sql:
+    init:
+      mode: never
   jpa:
     hibernate:
-      # "validate": Hibernate NUNCA modifica el esquema de la BD de TI.
-      # Si los nombres de tabla/columna no coinciden, la app falla al arrancar y
-      # hay que ajustar las entidades en com.deeptrack.model.
       ddl-auto: validate
+    properties:
+      hibernate.default_schema: dbo
+      hibernate.hbm2ddl.extra_physical_table_types: VIEW
+      jakarta.persistence.query.timeout: 10000
 
-# En producción las cookies de sesión solo deben enviarse por HTTPS.
 server:
+  address: 127.0.0.1
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      internal-proxies: '127\\.0\\.0\\.1|::1|0:0:0:0:0:0:0:1'
+      protocol-header: X-Forwarded-Proto
+      remote-ip-header: X-Forwarded-For
   servlet:
     session:
       cookie:
         secure: true
+
+deeptrack:
+  institucional:
+    autorizado: ${DEEPTRACK_INSTITUCIONAL_AUTORIZADO:false}
+  telemetria:
+    escritura: false
+  cors:
+    allowed-origins: ""
+  alerta:
+    habilitada: ${DEEPTRACK_ALERTA_HABILITADA:false}
+    umbral-metros: ${DEEPTRACK_ALERTA_SUPERIOR:20}
+  monitoreo:
+    vigencia-horas: ${DEEPTRACK_VIGENCIA_HORAS:0}
