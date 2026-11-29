@@ -13,11 +13,11 @@ import static org.mockito.Mockito.*;
 class UsuarioServiceTest {
     UsuarioRepository repo = mock(UsuarioRepository.class);
     PasswordEncoder encoder = mock(PasswordEncoder.class);
-    UsuarioService service = new UsuarioService(repo, encoder);
+    UsuarioService service = new UsuarioService(repo, encoder, mock(AuditoriaService.class));
     @Test void rechazaDuplicadoNormalizado() {
         when(repo.existsByUsuarioLogin("ana")).thenReturn(true);
         assertEquals(409, assertThrows(ApiException.class, () -> service.crear(
-            new UsuarioRequest("Ana", " ana ", "prueba123", "CONSULTA"))).getStatus().value());
+            new UsuarioRequest("Ana", " ana ", "prueba de seguridad 123", "CONSULTA"))).getStatus().value());
     }
     @Test void impideDesactivarCuentaPropia() {
         Usuario u = new Usuario(); u.setUsuarioLogin("admin"); u.setRol("ADMINISTRADOR");

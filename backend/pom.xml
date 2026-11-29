@@ -41,6 +41,13 @@
       <artifactId>spring-boot-starter-security</artifactId>
     </dependency>
 
+    <!-- Argon2id mediante Spring Security / Bouncy Castle -->
+    <dependency>
+      <groupId>org.bouncycastle</groupId>
+      <artifactId>bcprov-jdk18on</artifactId>
+      <version>1.87</version>
+    </dependency>
+
     <!-- Desarrollo: base de datos local persistente -->
     <dependency>
       <groupId>com.h2database</groupId>

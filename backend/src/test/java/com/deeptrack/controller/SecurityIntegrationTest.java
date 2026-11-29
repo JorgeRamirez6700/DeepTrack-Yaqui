@@ -58,12 +58,14 @@ class SecurityIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"usuario\":\"analista\",\"password\":\"analista123\"}"))
                 .andExpect(status().isOk());
+        token = nuevoToken(session);
 
         mvc.perform(get("/api/auth/me").session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rol").value("ANALISTA"));
         mvc.perform(get("/api/sondas").session(session)).andExpect(status().isOk());
         mvc.perform(get("/api/usuarios").session(session)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/auditoria").session(session)).andExpect(status().isForbidden());
         mvc.perform(post("/api/auth/logout").session(session).header("X-CSRF-TOKEN", token))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/sondas")).andExpect(status().isUnauthorized());
@@ -80,6 +82,7 @@ class SecurityIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"usuario\":\"analista\",\"password\":\"analista123\"}"))
                 .andExpect(status().isOk());
+        token = nuevoToken(session);
 
         Usuario usuario = usuarios.findByUsuarioLogin("analista").orElseThrow();
         String estadoOriginal = usuario.getEstado();
@@ -106,6 +109,7 @@ class SecurityIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"usuario\":\"analista\",\"password\":\"analista123\"}"))
                 .andExpect(status().isOk());
+        token = nuevoToken(session);
 
         Usuario usuario = usuarios.findByUsuarioLogin("analista").orElseThrow();
         String rolOriginal = usuario.getRol();
@@ -130,6 +134,7 @@ class SecurityIntegrationTest {
                 .header("X-CSRF-TOKEN", token).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"usuario\":\"admin\",\"password\":\"admin123\"}"))
                 .andExpect(status().isOk());
+        token = nuevoToken(session);
 
         String id = "QA-ISSUES-09-14";
         String path = "/api/sondas/" + id;
@@ -181,4 +186,53 @@ class SecurityIntegrationTest {
                 .andExpect(jsonPath("$[1].profundidadM").value(12.34));
     }
 
+    private String nuevoToken(MockHttpSession session) throws Exception {
+        return json.readTree(mvc.perform(get("/api/auth/csrf").session(session))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("token").asText();
+    }
+
+    @Test
+    void auditoriaProtegidaYCsrfRotado() throws Exception {
+        MvcResult csrfResult = mvc.perform(get("/api/auth/csrf")).andExpect(status().isOk()).andReturn();
+        MockHttpSession session=(MockHttpSession)csrfResult.getRequest().getSession(false);
+        String viejo=json.readTree(csrfResult.getResponse().getContentAsString()).get("token").asText();
+        mvc.perform(post("/api/auth/login").session(session).header("X-CSRF-TOKEN",viejo)
+            .contentType(MediaType.APPLICATION_JSON).content("{\"usuario\":\"admin\",\"password\":\"admin123\"}"))
+            .andExpect(status().isOk());
+        mvc.perform(post("/api/auth/logout").session(session).header("X-CSRF-TOKEN",viejo)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/auditoria").session(session)).andExpect(status().isOk())
+            .andExpect(header().string("Cache-Control",org.hamcrest.Matchers.containsString("no-store")))
+            .andExpect(jsonPath("$.eventos[0].accion").value("LOGIN_OK"))
+            .andExpect(jsonPath("$.eventos[0].actor").value("admin"));
+        mvc.perform(get("/api/ruta-no-autorizada").session(session)).andExpect(status().isForbidden());
+        session.setAttribute("deeptrack.loginInstant", java.time.Instant.now().minusSeconds(28801));
+        mvc.perform(get("/api/sondas").session(session)).andExpect(status().isUnauthorized());
+    }
+    @Test
+    void cambioPasswordMigraHashYRevocaOtrasSesiones() throws Exception {
+        Usuario cuenta=new Usuario();
+        cuenta.setUsuarioLogin("qa-seguridad");cuenta.setNombreCompleto("QA Seguridad");cuenta.setRol("CONSULTA");
+        cuenta.setPasswordHash(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().encode("clave-antigua"));
+        usuarios.saveAndFlush(cuenta);
+        MockHttpSession a=loginQA("qa-seguridad","clave-antigua");
+        assertTrue(usuarios.findByUsuarioLogin("qa-seguridad").orElseThrow().getPasswordHash().startsWith("$argon2id$"));
+        MockHttpSession b=loginQA("qa-seguridad","clave-antigua");
+        mvc.perform(post("/api/auth/password").session(a).header("X-CSRF-TOKEN",nuevoToken(a))
+            .contentType(MediaType.APPLICATION_JSON).content("{\"actual\":\"clave-antigua\",\"nueva\":\"frase nueva de seguridad 2026\"}"))
+            .andExpect(status().isNoContent());
+        mvc.perform(get("/api/sondas").session(b)).andExpect(status().isUnauthorized());
+        var nueva=loginQA("qa-seguridad","frase nueva de seguridad 2026");
+        mvc.perform(get("/api/sondas").session(nueva)).andExpect(status().isOk());
+        mvc.perform(get("/api/auditoria").session(nueva)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/sondas/SN-YQ-012").session(nueva).header("X-CSRF-TOKEN",nuevoToken(nueva))).andExpect(status().isForbidden());
+    }
+    private MockHttpSession loginQA(String usuario,String password) throws Exception {
+        var r=mvc.perform(get("/api/auth/csrf")).andExpect(status().isOk()).andReturn();
+        var session=(MockHttpSession)r.getRequest().getSession(false);
+        mvc.perform(post("/api/auth/login").session(session)
+            .header("X-CSRF-TOKEN",json.readTree(r.getResponse().getContentAsString()).get("token").asText())
+            .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(java.util.Map.of("usuario",usuario,"password",password))))
+            .andExpect(status().isOk());
+        return session;
+    }
 }

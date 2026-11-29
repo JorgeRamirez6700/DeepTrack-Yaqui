@@ -7,7 +7,10 @@ async function request(path, options = {}) {
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
     // Spring Security exige un token CSRF incluso al iniciar sesión.
     const csrfRes = await fetch(`${BASE}/api/auth/csrf`, { credentials: 'include' });
-    if (!csrfRes.ok) throw new Error('No se pudo iniciar la sesión de seguridad.');
+    if (!csrfRes.ok) {
+      if (csrfRes.status === 401) window.dispatchEvent(new Event('deeptrack:session-expired'));
+      throw new Error('No se pudo iniciar la sesión de seguridad.');
+    }
     const csrf = await csrfRes.json();
     headers[csrf.headerName] = csrf.token;
   }
@@ -18,7 +21,7 @@ async function request(path, options = {}) {
     headers,
   });
   if (!res.ok) {
-    if (res.status === 401 && !['/auth/login', '/auth/me'].includes(path)) {
+    if (res.status === 401 && !['/auth/login', '/auth/me', '/auth/password'].includes(path)) {
       window.dispatchEvent(new Event('deeptrack:session-expired'));
     }
     let message = 'Ocurrió un error. Intenta de nuevo.';
@@ -57,6 +60,8 @@ export const api = {
     ids.forEach(id => params.append('ids', id));
     return request('/estadisticas/analisis?' + params);
   },
+  auditoria: (pagina=0, accion='') => request('/auditoria?' + new URLSearchParams({pagina:String(pagina),accion})),
+  cambiarPassword: (actual,nueva) => request('/auth/password',{method:'POST',body:JSON.stringify({actual,nueva})}),
   listarUsuarios: () => request('/usuarios'),
   actualizarUsuario: (id, data) => request(`/usuarios/${encodeURIComponent(id)}`, { method:'PUT', body:JSON.stringify(data) }),
   crearUsuario: (data) => request('/usuarios', { method: 'POST', body: JSON.stringify(data) }),

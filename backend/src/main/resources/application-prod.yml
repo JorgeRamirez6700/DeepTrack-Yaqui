@@ -22,3 +22,8 @@ server:
     session:
       cookie:
         secure: true
+
+# Por defecto, producción solo admite solicitudes del mismo origen.
+deeptrack:
+  cors:
+    allowed-origins: "${DEEPTRACK_CORS_ORIGINS:}"

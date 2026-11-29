@@ -13,6 +13,7 @@ server:
         same-site: lax
         secure: ${DEEPTRACK_COOKIE_SECURE:false}
       timeout: 30m
+      tracking-modes: cookie
 
 deeptrack:
   alerta:
@@ -20,4 +21,4 @@ deeptrack:
     # PENDIENTE: confirmar el umbral real con el área de negocio (ver SRS, pendiente #1).
     umbral-metros: 20
   cors:
-    allowed-origins: http://localhost:5173
+    allowed-origins: ${DEEPTRACK_CORS_ORIGINS:http://localhost:5173}

@@ -239,3 +239,23 @@ test('análisis avanzado e intervalo individual con exportación personalizada',
   expect(filas.length).toBeGreaterThan(1);
   expect(filas.slice(1).every(r => r[0].startsWith(fin))).toBeTruthy();
 });
+
+test('auditoría solo para administrador y cambio de contraseña revoca sesión', async ({page})=>{
+  await login(page);
+  await page.getByRole('button',{name:'Auditoría',exact:true}).click();
+  const panel=page.getByRole('region',{name:'Registro de auditoría'});
+  await expect(panel.getByText('Inicio de sesión',{exact:true}).last()).toBeVisible();
+  await panel.getByLabel('Filtrar actividad').selectOption('SONDA_ALTA');
+  await expect(panel.getByRole('row').filter({hasText:'QA-E2E-DECIMAL'})).toBeVisible();
+  await page.getByRole('button',{name:'Cerrar sesión',exact:true}).click();
+  await login(page,'analista','analista123');
+  await expect(page.getByRole('button',{name:'Auditoría',exact:true})).toHaveCount(0);
+  expect((await page.request.get('/api/auditoria')).status()).toBe(403);
+  await page.getByRole('button',{name:'Configuración',exact:true}).click();
+  await page.getByLabel('Contraseña actual',{exact:true}).fill('analista123');
+  await page.getByLabel('Nueva contraseña',{exact:true}).fill('Frase de pruebas 2026 segura');
+  await page.getByLabel('Confirmar nueva contraseña',{exact:true}).fill('Frase de pruebas 2026 segura');
+  await page.getByRole('button',{name:'Cambiar contraseña',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Iniciar sesión',exact:true})).toBeVisible();
+  await login(page,'analista','Frase de pruebas 2026 segura');
+});

@@ -34,7 +34,7 @@ class SondaServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new SondaService(sondaRepository, lecturaRepository, 20.0, 48);
+        service = new SondaService(sondaRepository, lecturaRepository, 20.0, 48, org.mockito.Mockito.mock(AuditoriaService.class));
     }
 
     private Sonda sonda(String id) {

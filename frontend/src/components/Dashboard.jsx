@@ -10,6 +10,8 @@ import ValleSummary from './ValleSummary.jsx';
 const ValleReports = lazy(() => import('./ValleReports.jsx'));
 const AnalisisAvanzado = lazy(() => import('./AnalisisAvanzado.jsx'));
 const UsuariosPanel = lazy(() => import('./UsuariosPanel.jsx'));
+const AuditoriaPanel = lazy(() => import('./AuditoriaPanel.jsx'));
+import CambioPassword from './CambioPassword.jsx';
 import { ThemeSelector } from './ThemeProvider.jsx';
 
 const PAGES = [
@@ -22,7 +24,7 @@ const PAGES = [
 
 export default function Dashboard({ user, onLogout }) {
   const canManage = ['ADMINISTRADOR', 'ANALISTA'].includes(user.rol);
-  const pages = PAGES.concat(user.rol === 'ADMINISTRADOR' ? [{ id:'usuarios', icon:'♙', title:'Usuarios', subtitle:'Administración de cuentas y permisos' }] : []);
+  const pages = PAGES.concat(user.rol === 'ADMINISTRADOR' ? [{ id:'usuarios', icon:'♙', title:'Usuarios', subtitle:'Administración de cuentas y permisos' }, { id:'auditoria', icon:'▤', title:'Auditoría', subtitle:'Trazabilidad de accesos y cambios' }] : []);
   const [page, setPage] = useState(() => pages.some(p => p.id === location.hash.slice(1)) ? location.hash.slice(1) : 'inicio');
   const mainRef = useRef(null);
   const menuRef = useRef(null);
@@ -210,7 +212,7 @@ export default function Dashboard({ user, onLogout }) {
             )}
           </div>
 
-          {!['configuracion','usuarios'].includes(page) && <div className="refresh-row"><span role="status">{loading ? 'Actualizando sondas…' : lastUpdate ? `Sondas: última consulta ${lastUpdate.toLocaleTimeString('es-MX')}${loadError ? ' (datos anteriores)' : ''}` : 'Sin datos cargados'}</span><button type="button" className="btn-small" disabled={loading} onClick={cargar}>↻ Actualizar datos</button></div>}
+          {!['configuracion','usuarios','auditoria'].includes(page) && <div className="refresh-row"><span role="status">{loading ? 'Actualizando sondas…' : lastUpdate ? `Sondas: última consulta ${lastUpdate.toLocaleTimeString('es-MX')}${loadError ? ' (datos anteriores)' : ''}` : 'Sin datos cargados'}</span><button type="button" className="btn-small" disabled={loading} onClick={cargar}>↻ Actualizar datos</button></div>}
           {loadError && <div className="error-msg banner" role="alert">
             No se pudieron cargar las sondas: {loadError}. ¿Está funcionando el backend?
             <button type="button" className="btn-small" disabled={loading} onClick={cargar}>Reintentar</button>
@@ -247,7 +249,9 @@ export default function Dashboard({ user, onLogout }) {
           {page === 'reportes' && <Suspense fallback={<div className="app-loading" role="status">Preparando reportes…</div>}><ValleReports mode="report" revision={revision} /></Suspense>}
 
           {page === 'usuarios' && user.rol === 'ADMINISTRADOR' && <Suspense fallback={<div className="app-loading" role="status">Cargando usuarios…</div>}><UsuariosPanel currentUser={user.usuario} /></Suspense>}
-          {page === 'configuracion' && (
+          {page === 'auditoria' && user.rol === 'ADMINISTRADOR' && <Suspense fallback={<div className="app-loading" role="status">Cargando auditoría…</div>}><AuditoriaPanel /></Suspense>}
+          {page === 'configuracion' && (<>
+            <CambioPassword />
             <section className="settings-card">
               <div className="settings-icon" aria-hidden="true">◐</div>
               <div><h2>Personalizar apariencia</h2>
@@ -255,7 +259,7 @@ export default function Dashboard({ user, onLogout }) {
               <ThemeSelector />
               <div className="settings-note">La apariencia y el estado de la barra lateral se guardan en este navegador. Estas opciones no cambian los permisos ni los datos del servidor.</div>
             </section>
-          )}
+          </>)}
         </main>
       </div>
 

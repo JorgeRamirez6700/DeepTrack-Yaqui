@@ -12,6 +12,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.Instant;
+import java.time.Duration;
 
 /**
  * Revoca las sesiones existentes cuando se desactiva un usuario o cambia su rol.
@@ -31,8 +33,13 @@ public class SessionAccountValidationFilter extends OncePerRequestFilter {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.isAuthenticated() && auth.getPrincipal() instanceof LoginResponse principal) {
             Usuario actual = usuarios.findByUsuarioLogin(principal.usuario()).orElse(null);
-            if (actual == null || !"ACTIVO".equals(actual.getEstado())
-                    || !principal.rol().equals(actual.getRol())) {
+            var vigente = request.getSession(false);
+            Object inicio = vigente == null ? null : vigente.getAttribute("deeptrack.loginInstant");
+            boolean vencida = !(inicio instanceof Instant fecha)
+                    || !Instant.now().isBefore(fecha.plus(Duration.ofHours(8)));
+            if (vencida || actual == null || !"ACTIVO".equals(actual.getEstado())
+                    || !principal.rol().equals(actual.getRol())
+                    || !com.deeptrack.service.SelloSesion.de(actual.getPasswordHash(), actual.getRevisionSeguridad()).equals(vigente.getAttribute("deeptrack.selloSesion"))) {
                 var session = request.getSession(false);
                 if (session != null) session.invalidate();
                 SecurityContextHolder.clearContext();

@@ -25,15 +25,17 @@ public class SondaService {
     private final LecturaRepository lecturaRepository;
     private final double umbralAlertaMetros;
     private final long vigenciaHoras;
+    private final AuditoriaService auditoria;
 
     public SondaService(SondaRepository sondaRepository,
                         LecturaRepository lecturaRepository,
                         @Value("${deeptrack.alerta.umbral-metros:20}") double umbralAlertaMetros,
-                        @Value("${deeptrack.monitoreo.vigencia-horas:0}") long vigenciaHoras) {
+                        @Value("${deeptrack.monitoreo.vigencia-horas:0}") long vigenciaHoras, AuditoriaService auditoria) {
         this.sondaRepository = sondaRepository;
         this.lecturaRepository = lecturaRepository;
         this.umbralAlertaMetros = umbralAlertaMetros;
         this.vigenciaHoras = vigenciaHoras;
+        this.auditoria = auditoria;
     }
 
     /** RF-02 / RF-03: todas las sondas con su última lectura. */
@@ -68,6 +70,7 @@ public class SondaService {
         aplicarCampos(sonda, req);
         sondaRepository.save(sonda);
         registrarLecturaSiActiva(sonda, req.profundidadActual());
+        auditoria.cambio("SONDA_ALTA", sonda.getIdSonda(), "Estado: " + sonda.getEstado());
         return toDto(sonda);
     }
 
@@ -76,9 +79,16 @@ public class SondaService {
     public SondaDTO actualizar(String idSonda, SondaRequest req) {
         validarLectura(req.profundidadActual());
         Sonda sonda = buscar(idSonda);
+        String estadoAnterior = sonda.getEstado();
+        java.util.List<String> campos = new java.util.ArrayList<>();
+        if (!java.util.Objects.equals(sonda.getCuadrante(), req.cuadrante().trim())) campos.add("cuadrante");
+        if (!java.util.Objects.equals(sonda.getLatitud(), req.latitud()) || !java.util.Objects.equals(sonda.getLongitud(), req.longitud())) campos.add("ubicación");
         aplicarCampos(sonda, req);
+        if (!estadoAnterior.equals(sonda.getEstado())) campos.add("estado");
+        if (req.profundidadActual() != null) campos.add("lectura solicitada");
         sondaRepository.save(sonda);
         registrarLecturaSiActiva(sonda, req.profundidadActual());
+        auditoria.cambio("SONDA_EDICION", idSonda, estadoAnterior + " -> " + sonda.getEstado() + "; " + String.join(", ", campos));
         return toDto(sonda);
     }
 
@@ -92,8 +102,10 @@ public class SondaService {
         if ("RETIRADA".equals(sonda.getEstado())) {
             throw ApiException.conflict("La sonda ya se encuentra retirada");
         }
+        String estadoAnterior = sonda.getEstado();
         sonda.setEstado("RETIRADA");
         sondaRepository.save(sonda);
+        auditoria.cambio("SONDA_RETIRO", idSonda, estadoAnterior + " -> RETIRADA");
     }
 
     /** RF-04 / RF-05: serie histórica (dia | semana | mes | 6meses | anio). */
