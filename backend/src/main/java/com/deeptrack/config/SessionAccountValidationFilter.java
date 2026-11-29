@@ -32,7 +32,15 @@ public class SessionAccountValidationFilter extends OncePerRequestFilter {
                                     FilterChain chain) throws ServletException, IOException {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.isAuthenticated() && auth.getPrincipal() instanceof LoginResponse principal) {
-            Usuario actual = usuarios.findByUsuarioLogin(principal.usuario()).orElse(null);
+            Usuario actual;
+            try { actual = usuarios.findByUsuarioLogin(principal.usuario()).orElse(null); }
+            catch (org.springframework.dao.DataAccessException | org.springframework.transaction.CannotCreateTransactionException ex) {
+                response.setStatus(503);
+                response.setContentType("application/json");
+                response.setCharacterEncoding("UTF-8");
+                response.getWriter().write("{\"status\":503,\"message\":\"Datos no disponibles temporalmente\"}");
+                return;
+            }
             var vigente = request.getSession(false);
             Object inicio = vigente == null ? null : vigente.getAttribute("deeptrack.loginInstant");
             boolean vencida = !(inicio instanceof Instant fecha)

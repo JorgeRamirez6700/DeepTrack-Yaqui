@@ -11,7 +11,7 @@ const fmt = (n) => n == null ? 'Sin datos' : `${n.toFixed(2)} m`;
 
 function exportarCsv(datos) {
   const filas = [
-    ['DeepTrack Yaqui - datos simulados'],
+    ['DeepTrack Yaqui - reporte consolidado'],
     ['Periodo', `${MESES[datos.mes - 1]} ${datos.anio}`],
     ['Sondas activas', datos.sondasActivas],
     ['Sondas con datos', datos.sondasConDatos],
@@ -111,7 +111,7 @@ export default function ValleReports({ mode = 'all', revision = 0 }) {
       {showReport && <div className="valle-report-print" id="reporte-mensual-deeptrack">
         <div className="report-header">
           <div><h2>Reporte mensual del Valle del Yaqui</h2>
-            <p>Resumen descriptivo · Datos simulados de desarrollo</p></div>
+            <p>Resumen descriptivo · Fuente de datos configurada</p></div>
           <div className="report-controls no-print">
             <label>Año{' '}
               <select value={anio} onChange={e => {

@@ -23,7 +23,14 @@ const PAGES = [
 ];
 
 export default function Dashboard({ user, onLogout }) {
-  const canManage = ['ADMINISTRADOR', 'ANALISTA'].includes(user.rol);
+  const [capacidades, setCapacidades] = useState(null);
+  useEffect(() => {
+    let activo = true;
+    api.capacidades().then(c => { if (activo) setCapacidades(c); })
+      .catch(() => { if (activo) setCapacidades(null); });
+    return () => { activo = false; };
+  }, [user.usuario, user.rol]);
+  const canManage = capacidades?.escrituraSondas === true && ['ADMINISTRADOR', 'ANALISTA'].includes(user.rol);
   const pages = PAGES.concat(user.rol === 'ADMINISTRADOR' ? [{ id:'usuarios', icon:'♙', title:'Usuarios', subtitle:'Administración de cuentas y permisos' }, { id:'auditoria', icon:'▤', title:'Auditoría', subtitle:'Trazabilidad de accesos y cambios' }] : []);
   const [page, setPage] = useState(() => pages.some(p => p.id === location.hash.slice(1)) ? location.hash.slice(1) : 'inicio');
   const mainRef = useRef(null);
@@ -223,7 +230,7 @@ export default function Dashboard({ user, onLogout }) {
               <div className="overview-cards monitor-overview">
                 <div className="overview-card"><span>Sondas registradas</span><strong>{lastUpdate ? sondas.length : '—'}</strong><small>Dispositivos en el sistema</small></div>
                 <div className="overview-card"><span>Sondas activas</span><strong>{lastUpdate ? activas : '—'}</strong><small>Disponibles para monitoreo</small></div>
-                <div className="overview-card"><span>Alertas de profundidad</span><strong>{lastUpdate ? alertas : '—'}</strong><small>Según umbral de desarrollo (sondas activas)</small></div>
+                <div className="overview-card"><span>Alertas de profundidad</span><strong>{lastUpdate && capacidades?.alertaHabilitada ? alertas : '—'}</strong><small>{capacidades?.alertaHabilitada ? 'Según umbral configurado (sondas activas)' : 'Evaluación no habilitada'}</small></div>
                 <div className="overview-card"><span>Lecturas atrasadas</span><strong>{lastUpdate ? atrasadas : '—'}</strong><small>Sondas activas · vigencia al consultar</small></div>
               </div>
               <ValleSummary revision={revision} />
@@ -234,6 +241,7 @@ export default function Dashboard({ user, onLogout }) {
             </>
           )}
 
+          {capacidades?.institucional && <p className="users-note" role="status">Modo institucional · Telemetría de solo lectura{!capacidades.alertaHabilitada ? ' · Alertas sin criterio habilitado' : ''}</p>}
           {page === 'mapa' && mapaPanel}
 
           {page === 'estadisticas' && (

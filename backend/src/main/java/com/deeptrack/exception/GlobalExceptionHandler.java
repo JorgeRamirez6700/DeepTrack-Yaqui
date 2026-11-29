@@ -17,6 +17,14 @@ public class GlobalExceptionHandler {
                 .body(Map.of("status", ex.getStatus().value(), "message", ex.getMessage()));
     }
 
+    @ExceptionHandler({org.springframework.dao.DataAccessResourceFailureException.class,
+        org.springframework.dao.TransientDataAccessResourceException.class,
+        org.springframework.transaction.CannotCreateTransactionException.class,
+        org.springframework.dao.QueryTimeoutException.class})
+    public ResponseEntity<Map<String,Object>> handleBaseNoDisponible(Exception ex) {
+        return ResponseEntity.status(503).body(Map.of("status",503,"message","Datos no disponibles temporalmente"));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
         String msg = ex.getBindingResult().getFieldErrors().stream()

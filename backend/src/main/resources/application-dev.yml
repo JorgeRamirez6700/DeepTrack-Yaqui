@@ -18,5 +18,7 @@ spring:
 
 # Umbral de demostración; no indica conectividad física de la sonda.
 deeptrack:
+  telemetria:
+    escritura: true
   monitoreo:
     vigencia-horas: ${DEEPTRACK_VIGENCIA_HORAS:48}

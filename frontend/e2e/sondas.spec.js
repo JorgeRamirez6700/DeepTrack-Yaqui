@@ -248,6 +248,8 @@ test('auditoría solo para administrador y cambio de contraseña revoca sesión'
   await panel.getByLabel('Filtrar actividad').selectOption('SONDA_ALTA');
   await expect(panel.getByRole('row').filter({hasText:'QA-E2E-DECIMAL'})).toBeVisible();
   await page.getByRole('button',{name:'Cerrar sesión',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Iniciar sesión',exact:true})).toBeVisible();
+  expect((await page.request.get('/api/auth/me')).status()).toBe(401);
   await login(page,'analista','analista123');
   await expect(page.getByRole('button',{name:'Auditoría',exact:true})).toHaveCount(0);
   expect((await page.request.get('/api/auditoria')).status()).toBe(403);

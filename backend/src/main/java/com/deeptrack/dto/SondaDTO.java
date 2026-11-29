@@ -12,5 +12,6 @@ public record SondaDTO(
         Double profundidadActual,
         boolean enAlerta,
         LocalDateTime ultimaLecturaFechaHora,
-        String vigenciaLectura
+        String vigenciaLectura,
+        boolean alertaEvaluada
 ) { }

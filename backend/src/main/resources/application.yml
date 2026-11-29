@@ -1,11 +1,17 @@
 spring:
   profiles:
-    active: dev
+    default: dev
   jpa:
     open-in-view: false
 
 server:
+  address: 127.0.0.1
   port: 8080
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+    include-exception: false
   servlet:
     session:
       cookie:
