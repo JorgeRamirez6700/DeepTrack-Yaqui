@@ -1,100 +1,75 @@
-# DeepTrack Yaqui
+# DeepTrack Yaqui — Guía rápida de pruebas
 
-Aplicación web de monitoreo de profundidad de pozos del Valle del Yaqui. Incluye mapa de sondas, tendencias, estadísticas, reportes y gestión de usuarios por rol.
+Rama `dev` · Iteración 0.21. Para empezar se utiliza H2 con datos ficticios. No necesitas instalar SQL Server.
 
-> **Guía rápida de pruebas (rama `dev`).** Usa solamente datos ficticios y el perfil local `dev`. No necesitas SQL Server para evaluar la aplicación.
+## 1. Requisitos
 
-## 1. Preparar el equipo
+- Git
+- Java JDK 17
+- Apache Maven 3.9+
+- Node.js 22.12 o superior, con npm
 
-Instala **Java JDK 17**, **Maven 3.9+**, **Node.js 20.19+** (o 22.12+) y Git. Comprueba que estén disponibles:
+## 2. Descargar el proyecto
 
-```bash
-java -version
-mvn -version
-node -v
-npm -v
-```
+Abre PowerShell:
 
-Descarga el proyecto y cambia a la rama de pruebas:
-
-```bash
-git clone https://github.com/JorgeRamirez6700/DeepTrack-Yaqui.git
+```powershell
+git clone --branch dev https://github.com/JorgeRamirez6700/DeepTrack-Yaqui.git
 cd DeepTrack-Yaqui
-git switch dev
 ```
 
-Si ya lo tienes clonado, desde el directorio del proyecto usa `git switch dev` y `git pull origin dev` (guarda primero tus cambios locales).
+Si ya tienes el repositorio, utiliza `git switch dev` y `git pull origin dev`.
 
-## 2. Ejecutar la aplicación
+## 3. Iniciar la aplicación
 
-Abre **dos terminales**, ambas desde la carpeta del repositorio.
+Abre dos terminales PowerShell desde la carpeta del proyecto y mantenlas abiertas.
 
-**Terminal 1 — Backend** (mantén abierta):
+**Terminal 1 — Backend**
 
-```bash
+```powershell
 cd backend
+$env:SPRING_PROFILES_ACTIVE='dev'
+$env:SPRING_DATASOURCE_URL='jdbc:h2:file:./data/deeptrack-qa;DB_CLOSE_ON_EXIT=FALSE'
 mvn spring-boot:run
 ```
 
-El backend usa una base de pruebas **H2 local persistente** en `backend/data/`. La primera vez crea sondas y usuarios ficticios; los datos modificados se conservan entre reinicios.
+**Terminal 2 — Frontend**
 
-**Terminal 2 — Frontend** (mantén abierta):
-
-```bash
+```powershell
 cd frontend
 npm install
 npm run dev
 ```
 
-Abre **http://localhost:5173** en el navegador, después de que el backend termine de iniciar. Las llamadas `/api` se redirigen automáticamente a `http://localhost:8080`.
+Cuando ambos servidores estén listos, abre **[http://localhost:5173](http://localhost:5173)**.
 
-**Google Maps es opcional para comenzar.** Para ver el mapa real, habilita *Maps JavaScript API* en Google Cloud, crea una clave restringida a tus orígenes autorizados y copia `frontend/.env.example` como `frontend/.env.local` (desde la carpeta `frontend`). Sustituye `REEMPLAZAR_CON_CLAVE_DE_GOOGLE_MAPS` por tu clave y reinicia Vite. Sin clave, aparecerá el mensaje informativo del mapa; el resto de las funciones se puede probar.
+La base H2 de pruebas se crea automáticamente y conserva los cambios entre reinicios. Para detener los servidores, pulsa Ctrl+C en cada terminal.
 
-## 3. Entrar con cuentas de prueba
+## 4. Cuentas de prueba
 
 | Rol | Usuario | Contraseña |
 |---|---|---|
 | Administrador | `admin` | `admin123` |
 | Analista | `analista` | `analista123` |
 
-Estas credenciales se crean **solo en una base de desarrollo inicialmente vacía**; si fueron cambiadas, utiliza las cuentas existentes. **Nunca uses estas contraseñas en producción ni publiques datos o claves reales**.
+Solo se crean en una base nueva. Si cambias una contraseña, utiliza la nueva en los siguientes accesos. Estas cuentas son exclusivamente para pruebas locales.
 
-## 4. Mini checklist para el tester
+## 5. Qué probar
 
-- [ ] **Inicio y navegación:** inicia y cierra sesión; cambia entre Inicio, Mapa, Estadísticas, Reportes y Configuración; verifica menú móvil y temas claro/oscuro.
-- [ ] **Sondas:** busca una sonda por ID o cuadrante; prueba filtros y el botón **Actualizar datos**; abre **Ver tendencia** y cambia el rango de fechas.
-- [ ] **Reportes:** cambia mes/año; revisa las gráficas, exporta CSV y usa imprimir/guardar como PDF.
-- [ ] **Permisos:** con Administrador comprueba **Usuarios** (crear/editar una cuenta ficticia). Con Analista confirma que no pueda administrar usuarios.
-- [ ] **Retiro sin pérdida:** con una sonda ficticia anota su histórico, pulsa **Retirar**, filtra por `RETIRADA`, comprueba que el histórico se conserva y reactívala desde **Editar**.
-- [ ] **Errores y fluidez:** prueba anchos de pantalla diferentes, navegación rápida, formularios vacíos/inválidos y mensajes de error. Anota cualquier retraso, pantalla en blanco o comportamiento inesperado.
+- [ ] Inicio y cierre de sesión, navegación y temas claro/oscuro.
+- [ ] Sondas: búsqueda, filtros, alta, edición, retiro y reactivación.
+- [ ] Históricos: gráficas, indicadores y fechas personalizadas.
+- [ ] Estadísticas: comparación entre sondas y cuadrantes.
+- [ ] Reportes: exportaciones PDF, Excel y CSV consolidado.
+- [ ] Seguridad: permisos por rol, cambio de contraseña y auditoría (solo administrador).
+- [ ] Fluidez, mensajes de error y adaptación a distintos tamaños de pantalla.
 
-**Importante:** los reportes consolidados consideran el estado **actual** de las sondas; retirar una puede cambiar los totales mostrados de periodos anteriores. Es una limitación conocida, no una pérdida de lecturas. El mapa requiere clave válida de Google Maps.
+Registra cualquier problema en [Issues](https://github.com/JorgeRamirez6700/DeepTrack-Yaqui/issues), indicando sección, rol, pasos para reproducir, resultado esperado y obtenido. Adjunta captura si es útil. No compartas contraseñas, tokens ni claves.
 
-## 5. Cómo reportar un error
+## Opcional
 
-Para que dos testers puedan reproducir el mismo problema, envíen un reporte por anomalía con estos datos:
+- **Google Maps:** copia `frontend/.env.example` a `frontend/.env.local`, configura una clave de Maps JavaScript API restringida al origen autorizado y reinicia Vite. Sin clave puedes probar el resto de la aplicación.
+- **SQL Server:** consulta la [guía del laboratorio con datos sintéticos](deploy/sqlserver/lab/README.md). No es necesario para las pruebas habituales; requiere una instancia de laboratorio y TLS configurado.
+- **Pruebas automatizadas:** en `backend`, `mvn test`; en `frontend`, `npm test`. Para Playwright, detén ambos servidores y ejecuta en `frontend` `npx playwright install chromium` y `npm run test:e2e`.
 
-```text
-Título:
-Sección / URL:
-Rol usado:
-Pasos para reproducir (1, 2, 3):
-Resultado esperado:
-Resultado obtenido:
-Navegador y sistema operativo:
-¿Ocurre siempre o a veces?:
-Captura o mensaje de consola (si existe):
-```
-
-Añade, si es posible, una captura de pantalla y el mensaje de **F12 → Console** o **Network**. No compartas contraseñas, cookies de sesión, tokens CSRF ni claves de Maps. Pueden registrar los problemas en **Issues** de GitHub: https://github.com/JorgeRamirez6700/DeepTrack-Yaqui/issues
-
-## Referencia técnica breve
-
-- `dev`: H2 local persistente y datos ficticios; `main`: versión integrada y estable del repositorio.
-- `prod`: SQL Server institucional; requiere `DB_URL`, `DB_USER`, `DB_PASSWORD` y validación previa del esquema.
-- Seguridad: sesiones con cookie HttpOnly, CSRF, contraseñas BCrypt y permisos por rol.
-- `GET /api/sondas`: consulta sondas; `GET /api/sondas/{id}/historico?rango=mes`: histórico; `DELETE /api/sondas/{id}`: **retiro lógico**, no borrado físico.
-- Validación automatizada: `cd backend && mvn clean verify` y, en `frontend`, `npm test` y `npm run build`.
-- Pruebas completas de navegador: desde `frontend`, ejecutar `npm install`, `npx playwright install chromium` y `npm run test:e2e`. Cerrar primero los servidores locales (puertos 8080 y 5173); Playwright inicia sus propios servidores y H2 en memoria. En Linux puede ser necesario `npx playwright install --with-deps chromium`. No requiere Google Maps ni datos reales.
-
-Documentación detallada de las iteraciones y límites conocidos en `docs/`.
+No utilices bases institucionales ni el perfil `prod` para las pruebas locales.
