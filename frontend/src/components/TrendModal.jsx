@@ -16,7 +16,7 @@ function etiquetaEje(t, rango) {
     : { timeZone: 'UTC', day: '2-digit', month: 'short', ...(rango === 'anio' ? { year: '2-digit' } : {}) });
 }
 
-export default function TrendModal({ sonda, onClose, revision = 0 }) {
+export default function TrendModal({ sonda, onClose, revision = 0, laboratorio = false }) {
   const { theme } = useTheme();
   const dialogRef = useRef(null);
   useDialog(dialogRef, onClose);
@@ -60,7 +60,7 @@ export default function TrendModal({ sonda, onClose, revision = 0 }) {
     setExportando(formato);
     setErrorExportacion('');
     try {
-      const reporte = crearReporteSonda(sonda, rango, datos, new Date(), intervalo);
+      const reporte = crearReporteSonda(sonda, rango, datos, new Date(), intervalo, laboratorio);
       const blob = formato === 'pdf'
         ? (await import('../utils/exportarPdfSonda.js')).generarPdfSonda(reporte)
         : await (await import('../utils/exportarExcelSonda.js')).generarExcelSonda(reporte);
@@ -154,7 +154,7 @@ export default function TrendModal({ sonda, onClose, revision = 0 }) {
           <small>{exportando ? 'Preparando archivo del periodo seleccionado…' : resumen.cantidad > 0 && estado === 'ok' ? 'El archivo conserva los datos del periodo mostrado.' : 'Disponible cuando existan lecturas válidas.'}</small>
         </div>
         {errorExportacion && <div className="error-msg" role="alert">{errorExportacion}</div>}
-        <p className="trend-note">Indicadores descriptivos de las mediciones válidas del periodo. La variación conserva el signo; no es una predicción. Hora registrada sin zona horaria definida. Vigencia no equivale a conectividad.</p>
+        <p className="trend-note">{laboratorio && "DATOS SINTÉTICOS DE LABORATORIO. "}Indicadores descriptivos de las mediciones válidas del periodo. La variación conserva el signo; no es una predicción. Hora registrada sin zona horaria definida. Vigencia no equivale a conectividad.</p>
       </div>
     </div>
   );

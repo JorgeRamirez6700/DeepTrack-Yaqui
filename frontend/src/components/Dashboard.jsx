@@ -241,20 +241,20 @@ export default function Dashboard({ user, onLogout }) {
             </>
           )}
 
-          {capacidades?.institucional && <p className="users-note" role="status">Modo institucional · Telemetría de solo lectura{!capacidades.alertaHabilitada ? ' · Alertas sin criterio habilitado' : ''}</p>}
+          {capacidades?.institucional && <p className="users-note" role="status">{capacidades.laboratorio ? 'Laboratorio SQL Server · Datos sintéticos' : 'Modo institucional'} · Telemetría de solo lectura{!capacidades.alertaHabilitada ? ' · Alertas sin criterio habilitado' : ''}</p>}
           {page === 'mapa' && mapaPanel}
 
           {page === 'estadisticas' && (
             <>
               <ValleSummary revision={revision} />
-              <Suspense fallback={<div className="app-loading" role="status">Cargando estadísticas…</div>}><ValleReports mode="trend" revision={revision} /></Suspense>
+              <Suspense fallback={<div className="app-loading" role="status">Cargando estadísticas…</div>}><ValleReports mode="trend" revision={revision} laboratorio={capacidades?.laboratorio} /></Suspense>
               <Suspense fallback={<div className="app-loading" role="status">Cargando análisis…</div>}>
                 <AnalisisAvanzado sondas={sondas} revision={revision} />
               </Suspense>
             </>
           )}
 
-          {page === 'reportes' && <Suspense fallback={<div className="app-loading" role="status">Preparando reportes…</div>}><ValleReports mode="report" revision={revision} /></Suspense>}
+          {page === 'reportes' && <Suspense fallback={<div className="app-loading" role="status">Preparando reportes…</div>}><ValleReports mode="report" revision={revision} laboratorio={capacidades?.laboratorio} /></Suspense>}
 
           {page === 'usuarios' && user.rol === 'ADMINISTRADOR' && <Suspense fallback={<div className="app-loading" role="status">Cargando usuarios…</div>}><UsuariosPanel currentUser={user.usuario} /></Suspense>}
           {page === 'auditoria' && user.rol === 'ADMINISTRADOR' && <Suspense fallback={<div className="app-loading" role="status">Cargando auditoría…</div>}><AuditoriaPanel /></Suspense>}
@@ -275,7 +275,7 @@ export default function Dashboard({ user, onLogout }) {
       {formState && <SondaForm
         sonda={formState.sonda} onSave={handleSave} onDelete={handleDelete}
         onClose={() => setFormState(null)} />}
-      {trendSonda && <Suspense fallback={<div className="app-loading" role="status">Cargando histórico de la sonda…</div>}><TrendModal sonda={sondas.find(s => s.idSonda === trendSonda.idSonda) ?? trendSonda} revision={revision} onClose={() => setTrendSonda(null)} /></Suspense>}
+      {trendSonda && <Suspense fallback={<div className="app-loading" role="status">Cargando histórico de la sonda…</div>}><TrendModal sonda={sondas.find(s => s.idSonda === trendSonda.idSonda) ?? trendSonda} revision={revision} laboratorio={capacidades?.laboratorio} onClose={() => setTrendSonda(null)} /></Suspense>}
     </div>
   );
 }

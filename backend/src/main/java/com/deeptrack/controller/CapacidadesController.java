@@ -11,9 +11,9 @@ public class CapacidadesController {
     public CapacidadesController(ModoOperacion modo, @Value("${deeptrack.alerta.habilitada:true}") boolean alertas) {
         this.modo=modo; this.alertas=alertas;
     }
-    public record Capacidades(boolean institucional, boolean escrituraSondas, boolean alertaHabilitada) {}
+    public record Capacidades(boolean institucional, boolean escrituraSondas, boolean alertaHabilitada, boolean laboratorio) {}
     @GetMapping("/capacidades")
     public Capacidades capacidades() {
-        return new Capacidades(modo.institucional(), modo.escrituraSondas(), alertas);
+        return new Capacidades(modo.institucional(), modo.escrituraSondas(), alertas, modo.laboratorio());
     }
 }

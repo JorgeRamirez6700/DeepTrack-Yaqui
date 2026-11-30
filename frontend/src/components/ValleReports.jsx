@@ -9,9 +9,9 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio',
 const now = new Date();
 const fmt = (n) => n == null ? 'Sin datos' : `${n.toFixed(2)} m`;
 
-function exportarCsv(datos) {
+function exportarCsv(datos, laboratorio) {
   const filas = [
-    ['DeepTrack Yaqui - reporte consolidado'],
+    [laboratorio ? 'DeepTrack Yaqui - DATOS SINTETICOS DE LABORATORIO' : 'DeepTrack Yaqui - reporte consolidado'],
     ['Periodo', `${MESES[datos.mes - 1]} ${datos.anio}`],
     ['Sondas activas', datos.sondasActivas],
     ['Sondas con datos', datos.sondasConDatos],
@@ -33,7 +33,7 @@ function exportarCsv(datos) {
   URL.revokeObjectURL(url);
 }
 
-export default function ValleReports({ mode = 'all', revision = 0 }) {
+export default function ValleReports({ mode = 'all', revision = 0, laboratorio = false }) {
   const { theme } = useTheme();
   const showTrend = mode === 'all' || mode === 'trend';
   const showReport = mode === 'all' || mode === 'report';
@@ -111,7 +111,7 @@ export default function ValleReports({ mode = 'all', revision = 0 }) {
       {showReport && <div className="valle-report-print" id="reporte-mensual-deeptrack">
         <div className="report-header">
           <div><h2>Reporte mensual del Valle del Yaqui</h2>
-            <p>Resumen descriptivo · Fuente de datos configurada</p></div>
+            <p>Resumen descriptivo · {laboratorio ? 'Datos sintéticos de laboratorio' : 'Fuente de datos configurada'}</p></div>
           <div className="report-controls no-print">
             <label>Año{' '}
               <select value={anio} onChange={e => {
@@ -150,7 +150,7 @@ export default function ValleReports({ mode = 'all', revision = 0 }) {
             </div>
             <p className="valle-nota">Las sondas sin lecturas permanecen visibles. Los valores firmados, incluidos los negativos, se incluyen en los promedios. Interprétalos solo con una referencia de medición consistente; no representan una estimación hidrológica espacial.</p>
             <div className="report-actions no-print">
-              <button className="btn-small" type="button" onClick={() => exportarCsv(reporte)}>Exportar CSV (Excel)</button>
+              <button className="btn-small" type="button" onClick={() => exportarCsv(reporte, laboratorio)}>Exportar CSV (Excel)</button>
               <button className="btn-small" type="button" onClick={() => window.print()}>Imprimir / Guardar PDF</button>
             </div>
           </>

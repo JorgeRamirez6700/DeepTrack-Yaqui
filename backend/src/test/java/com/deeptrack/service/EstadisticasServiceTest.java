@@ -41,13 +41,13 @@ class EstadisticasServiceTest {
     void mediasPorSondaEvitanSesgoPorFrecuencia() {
         when(sondas.findAll()).thenReturn(List.of(sonda("A", "ACTIVA"), sonda("B", "ACTIVA"), sonda("C", "INACTIVA")));
         LocalDateTime ahora = LocalDateTime.now();
-        when(lecturas.findByFechaHoraGreaterThanEqualAndFechaHoraLessThanOrderByFechaHoraAsc(any(), any()))
-                .thenReturn(List.of(
+        when(lecturas.agregarPorSonda(any(), any(), any(), any(), anyDouble(), anyDouble()))
+            .thenAnswer(inv -> AgregadosFixture.agrupar(inv.getArgument(0), List.of(
                         new Lectura("A", 10.0, ahora.minusHours(3)),
                         new Lectura("A", 10.0, ahora.minusHours(2)),
                         new Lectura("A", 10.0, ahora.minusHours(1)),
                         new Lectura("B", 20.0, ahora.minusHours(1)),
-                        new Lectura("C", 100.0, ahora.minusHours(1))));
+                        new Lectura("C", 100.0, ahora.minusHours(1))), false));
 
         ResumenValleDTO resultado = service.resumen("mes");
         assertEquals(2, resultado.sondasActivas());
@@ -61,8 +61,8 @@ class EstadisticasServiceTest {
     @Test
     void sinLecturasExponeCoberturaCeroSinInventarPromedio() {
         when(sondas.findAll()).thenReturn(List.of(sonda("A", "ACTIVA")));
-        when(lecturas.findByFechaHoraGreaterThanEqualAndFechaHoraLessThanOrderByFechaHoraAsc(any(), any()))
-                .thenReturn(List.of());
+        when(lecturas.agregarPorSonda(any(), any(), any(), any(), anyDouble(), anyDouble()))
+            .thenAnswer(inv -> AgregadosFixture.agrupar(inv.getArgument(0), List.of(), false));
         ResumenValleDTO resultado = service.resumen("dia");
         assertEquals(1, resultado.sondasActivas());
         assertEquals(0, resultado.sondasConDatos());
@@ -79,10 +79,10 @@ class EstadisticasServiceTest {
     void incluyeLecturasFirmadasNegativasEnMedias() {
         when(sondas.findAll()).thenReturn(List.of(sonda("A", "ACTIVA")));
         LocalDateTime ahora = LocalDateTime.now();
-        when(lecturas.findByFechaHoraGreaterThanEqualAndFechaHoraLessThanOrderByFechaHoraAsc(any(), any()))
-            .thenReturn(List.of(
+        when(lecturas.agregarPorSonda(any(), any(), any(), any(), anyDouble(), anyDouble()))
+            .thenAnswer(inv -> AgregadosFixture.agrupar(inv.getArgument(0), List.of(
                 new Lectura("A", -5.0, ahora.minusHours(2)),
-                new Lectura("A", 3.0, ahora.minusHours(1))));
+                new Lectura("A", 3.0, ahora.minusHours(1))), false));
         ResumenValleDTO resultado = service.resumen("mes");
         assertEquals(2, resultado.lecturas());
         assertEquals(-1.0, resultado.profundidadMediaM());
