@@ -48,8 +48,10 @@ def main():
         del password
     try:
         cap = json.loads(llamada(login, "/api/configuracion/capacidades"))
-        if cap.get("institucional") and cap.get("laboratorio") is not True:
-            raise SystemExit("Se rechaza la carga sobre una instancia institucional.")
+        es_lab = cap.get("institucional") is True and cap.get("laboratorio") is True
+        es_h2_local = cap.get("institucional") is False and url.hostname in ("localhost","127.0.0.1","::1")
+        if not (es_lab or es_h2_local):
+            raise SystemExit("Se rechaza la carga fuera de laboratorio SQL o H2 local.")
         sondas = json.loads(llamada(login, "/api/sondas"))
         if not sondas:
             raise SystemExit("No hay sondas; carga primero los datos.")

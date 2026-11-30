@@ -33,6 +33,10 @@ class SqlServerLabIntegrationTest {
         if(url==null || !url.matches("(?i)jdbc:sqlserver://[a-z0-9.-]+:[0-9]{1,5};databaseName=DeepTrack_App_Lab;encrypt=true;trustServerCertificate=false;?")
                 || !"deeptrack_lab_app".equalsIgnoreCase(usuario))
             throw new IllegalStateException("Prueba exclusiva de DeepTrack_App_Lab y login deeptrack_lab_app");
+        // Fija la conexión validada: SPRING_DATASOURCE_URL no puede redirigir este test.
+        r.add("spring.datasource.url",()->url);
+        r.add("spring.datasource.username",()->usuario);
+        r.add("spring.datasource.password",()->System.getenv("DB_PASSWORD"));
         r.add("deeptrack.institucional.autorizado",()->true);
     }
 
@@ -66,6 +70,8 @@ class SqlServerLabIntegrationTest {
     @Test
     @EnabledIfEnvironmentVariable(named="DEEPTRACK_LAB_CREAR_ADMIN",matches="true")
     void crearAdminDeLaboratorio() {
+        assertTrue(modo.laboratorio());
+        assertFalse(modo.escrituraSondas());
         String password=System.getenv("DEEPTRACK_LAB_ADMIN_PASSWORD");
         if(password==null || password.length()<15 || password.length()>128)
             throw new IllegalStateException("Proporcionar contraseña de laboratorio de 15–128 caracteres");

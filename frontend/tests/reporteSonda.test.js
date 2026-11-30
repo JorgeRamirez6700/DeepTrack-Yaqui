@@ -59,3 +59,13 @@ test('reporte personalizado conserva el intervalo solicitado, no solo fechas obs
   assert.ok(r.nombre.includes('personalizado-2026-11-24_2026-11-26'));
   assert.equal(r.resumen.cantidad, 2);
 });
+
+test('los archivos de laboratorio se identifican como datos sintéticos', async () => {
+  const lab = crearReporteSonda(sonda, 'mes', puntos, new Date('2026-11-26T20:00:00Z'), null, true);
+  const xlsx = await generarExcelSonda(lab);
+  const filas = await readSheet(Buffer.from(await xlsx.arrayBuffer()), 'Resumen');
+  assert.equal(filas[0][1], 'DATOS SINTÉTICOS DE LABORATORIO');
+  const pdf = await generarPdfSonda(lab);
+  const texto = Buffer.from(await pdf.arrayBuffer()).toString('latin1');
+  assert.ok(texto.includes('DE LABORATORIO'));
+});

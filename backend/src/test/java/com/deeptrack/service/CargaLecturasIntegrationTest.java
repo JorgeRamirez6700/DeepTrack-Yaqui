@@ -69,4 +69,15 @@ class CargaLecturasIntegrationTest {
         System.out.printf(java.util.Locale.ROOT,"CARGA_H2 filas_antes=%d filas_despues=%d ms_antes=%.2f ms_despues=%.2f%n",
             anteriores.size(),nuevos.size(),msAnterior,msNuevo);
     }
+    @Test void agregadosNoIncluyenValoresNoFinitos() {
+        var fecha=LocalDate.now().minusDays(1).atStartOfDay();
+        jdbc.update("insert into sonda(id_sonda,cuadrante,latitud,longitud,estado) values ('LAB-FINITO','QA',27.3,-109.9,'ACTIVA')");
+        for(double v:new double[]{-5,3,Double.NaN,Double.POSITIVE_INFINITY,Double.NEGATIVE_INFINITY})
+            jdbc.update("insert into lectura(id_sonda,profundidad_m,fecha_hora) values ('LAB-FINITO',?,?)",v,fecha);
+        var datos=AgregacionLecturas.consultar(lecturas,List.of("LAB-FINITO"),fecha,fecha.plusDays(1),
+            fecha.plusDays(1),AgregacionLecturas.Grupo.SONDA);
+        assertEquals(1,datos.size());
+        assertEquals(2,datos.get(0).cantidad());
+        assertEquals(-1.0,datos.get(0).promedio());
+    }
 }
