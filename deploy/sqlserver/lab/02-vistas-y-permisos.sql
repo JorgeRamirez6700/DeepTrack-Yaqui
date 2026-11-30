@@ -17,8 +17,8 @@ EXEC(N'CREATE VIEW dbo.lectura AS SELECT id_lectura,id_sonda,profundidad_m,fecha
 CREATE USER deeptrack_lab_app FOR LOGIN deeptrack_lab_app;
 GRANT SELECT ON OBJECT::dbo.sonda TO deeptrack_lab_app;
 GRANT SELECT ON OBJECT::dbo.lectura TO deeptrack_lab_app;
-DENY INSERT, UPDATE, DELETE, ALTER, CONTROL ON OBJECT::dbo.sonda TO deeptrack_lab_app;
-DENY INSERT, UPDATE, DELETE, ALTER, CONTROL ON OBJECT::dbo.lectura TO deeptrack_lab_app;
+DENY INSERT, UPDATE, DELETE, ALTER ON OBJECT::dbo.sonda TO deeptrack_lab_app;
+DENY INSERT, UPDATE, DELETE, ALTER ON OBJECT::dbo.lectura TO deeptrack_lab_app;
 GRANT SELECT, INSERT, UPDATE ON OBJECT::dbo.usuario TO deeptrack_lab_app;
 GRANT SELECT, INSERT ON OBJECT::dbo.evento_auditoria TO deeptrack_lab_app;
 DENY DELETE ON OBJECT::dbo.usuario TO deeptrack_lab_app;
@@ -32,8 +32,10 @@ BEGIN TRANSACTION;
 CREATE USER deeptrack_lab_app FOR LOGIN deeptrack_lab_app;
 GRANT SELECT ON OBJECT::dbo.sonda TO deeptrack_lab_app;
 GRANT SELECT ON OBJECT::dbo.lectura TO deeptrack_lab_app;
-DENY INSERT, UPDATE, DELETE, ALTER, CONTROL ON OBJECT::dbo.sonda TO deeptrack_lab_app;
-DENY INSERT, UPDATE, DELETE, ALTER, CONTROL ON OBJECT::dbo.lectura TO deeptrack_lab_app;
+DENY INSERT, UPDATE, DELETE, ALTER ON OBJECT::dbo.sonda TO deeptrack_lab_app;
+DENY INSERT, UPDATE, DELETE, ALTER ON OBJECT::dbo.lectura TO deeptrack_lab_app;
 COMMIT;
 GO
 -- No activa TRUSTWORTHY ni cadenas de propiedad entre bases.
+
+-- CONTROL no se concede: no denegarlo explícitamente porque cubre SELECT.

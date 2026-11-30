@@ -29,8 +29,8 @@ class CargaLecturasIntegrationTest {
     @Autowired SondaService sondas;
 
     @Test void cargaYEquivalenciaDeAgregados() {
-        // 100 sondas, 90 días, 12 lecturas diarias; últimos tres meses completos.
-        LocalDate inicio=YearMonth.now().minusMonths(3).atDay(1);
+        // 100 sondas, 90 días, 12 lecturas diarias; periodo anterior al mes actual.
+        LocalDate inicio=YearMonth.now().minusMonths(4).atDay(1);
         LocalDateTime desde=inicio.atStartOfDay(), fin=desde.plusDays(90);
         jdbc.update("insert into sonda(id_sonda,cuadrante,latitud,longitud,estado) select 'LAB-' || X,'QA',27.3,-109.9,'ACTIVA' from system_range(1,100)");
         jdbc.update("""
@@ -65,7 +65,7 @@ class CargaLecturasIntegrationTest {
         assertEquals(7,comparacion.series().get(0).dias().size());
         assertEquals(8400,comparacion.cuadrantes().get(0).lecturas());
         assertEquals(100,sondas.listar().size());
-        assertEquals(108000,reportes.tendencia(4).meses().stream().mapToLong(p->p.lecturas()).sum());
+        assertEquals(108000,reportes.tendencia(5).meses().stream().mapToLong(p->p.lecturas()).sum());
         System.out.printf(java.util.Locale.ROOT,"CARGA_H2 filas_antes=%d filas_despues=%d ms_antes=%.2f ms_despues=%.2f%n",
             anteriores.size(),nuevos.size(),msAnterior,msNuevo);
     }

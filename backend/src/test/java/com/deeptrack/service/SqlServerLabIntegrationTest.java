@@ -50,7 +50,9 @@ class SqlServerLabIntegrationTest {
         assertEquals(3,q.sondasActivas()); assertEquals(2,q.sondasConDatos()); assertEquals(4,q.lecturas());
         assertEquals(17.0/3,q.promedioM(),1e-9);
         assertEquals(100.0,resultado.series().get(2).dias().get(0).promedioM());
-        assertEquals(10.0,sondas.historicoIntervalo("LAB-QA-FUTURO",dia,LocalDate.now()).get(0).profundidadM());
+        var esperado=dia.plusDays(8).isAfter(LocalDate.now()) ? List.of(10.0) : List.of(10.0,99.0);
+        var hasta=LocalDate.now().isBefore(dia.plusDays(8)) ? LocalDate.now() : dia.plusDays(8);
+        assertEquals(esperado,sondas.historicoIntervalo("LAB-QA-FUTURO",dia,hasta).stream().map(p->p.profundidadM()).toList());
         var mes=YearMonth.from(dia);
         var mensual=reportes.reporte(mes.getYear(),mes.getMonthValue());
         assertEquals(3,mensual.sondas().stream().filter(x->x.idSonda().equals("LAB-QA-A")).findFirst().orElseThrow().lecturas());

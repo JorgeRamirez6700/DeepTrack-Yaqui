@@ -6,3 +6,6 @@
 - Laboratorio SQL Server aislado con bases sintéticas, índices, vistas y permisos mínimos. Sin credenciales incorporadas, sin DDL automático en prod, sin relajar TLS. Prueba Spring Boot opt-in usando exclusivamente DeepTrack_App_Lab y login dedicado. Los scripts requieren instancia y certificado reales. No se ha ejecutado SQL Server en el entorno de desarrollo de esta iteración.
 - Etiqueta de datos de laboratorio en interfaz, CSV, PDF y XLSX; exportaciones siguen usando las mismas lecturas. No son datos oficiales.
 - No modifica main ni test. Pendiente: ejecutar SQL Server real, planes, latencia p95, RAM, múltiples usuarios y Maps. La seguridad institucional sigue siendo requisito obligatorio.
+
+### QA complementario
+Revisión de permisos: no conceder CONTROL; denegar escrituras específicas, pues DENY CONTROL puede cubrir SELECT. El script de verificación comprueba vistas y origen. La prueba H2 usa un periodo completo anterior al mes actual y el test SQL verifica explícitamente la exclusión futura mientras corresponda. Se añade carga HTTP optativa con TLS validado, rechazo de prod no-lab y concurrencia acotada; todavía no se ejecuta contra una instancia real.
