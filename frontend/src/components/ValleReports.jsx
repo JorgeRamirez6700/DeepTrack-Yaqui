@@ -6,7 +6,7 @@ import { csvCell } from '../utils/csvCell.js';
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio',
   'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-const now = new Date();
+// El calendario se actualiza al montar, al volver a la pestaña y cada minuto.
 const fmt = (n) => n == null ? 'Sin datos' : `${n.toFixed(2)} m`;
 
 function exportarCsv(datos, laboratorio) {
@@ -30,21 +30,31 @@ function exportarCsv(datos, laboratorio) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-export default function ValleReports({ mode = 'all', revision = 0, laboratorio = false }) {
+export default function ValleReports({ mode = 'all', revision = 0, laboratorio = false, fuenteConfirmada = true }) {
   const { theme } = useTheme();
   const showTrend = mode === 'all' || mode === 'trend';
   const showReport = mode === 'all' || mode === 'report';
   const [meses, setMeses] = useState(12);
   const [tendencia, setTendencia] = useState(null);
   const [errorTendencia, setErrorTendencia] = useState('');
-  const [anio, setAnio] = useState(now.getFullYear());
-  const [mes, setMes] = useState(now.getMonth() + 1);
+  const [now, setNow] = useState(() => new Date());
+  const [anio, setAnio] = useState(() => new Date().getFullYear());
+  const [mes, setMes] = useState(() => new Date().getMonth() + 1);
+  useEffect(() => {
+    const actualizar = () => setNow(new Date());
+    actualizar();
+    const timer = setInterval(actualizar, 60_000);
+    window.addEventListener('focus', actualizar);
+    document.addEventListener('visibilitychange', actualizar);
+    return () => { clearInterval(timer); window.removeEventListener('focus', actualizar); document.removeEventListener('visibilitychange', actualizar); };
+  }, [revision]);
   const [reporte, setReporte] = useState(null);
   const [errorReporte, setErrorReporte] = useState('');
-  const [cargando, setCargando] = useState(false);
+  const [cargando, setCargando] = useState(true);
+  const reporteVigente = reporte?.anio === anio && reporte?.mes === mes;
 
   useEffect(() => {
     let active = true;
@@ -60,6 +70,7 @@ export default function ValleReports({ mode = 'all', revision = 0, laboratorio =
   useEffect(() => {
     let active = true;
     setCargando(true);
+    setReporte(null);
     setErrorReporte('');
     if (!showReport) return () => { active = false; };
     api.reporteMensual(anio, mes)
@@ -131,7 +142,7 @@ export default function ValleReports({ mode = 'all', revision = 0, laboratorio =
         </div>
         {cargando && <p role="status">Generando reporte…</p>}
         {!cargando && errorReporte && <p role="alert" className="error-msg">{errorReporte}</p>}
-        {!cargando && reporte && (
+        {!cargando && reporteVigente && (
           <>
             <h3 className="print-only">{MESES[reporte.mes - 1]} {reporte.anio}</h3>
             <div className="valle-cards report-cards">
@@ -139,7 +150,7 @@ export default function ValleReports({ mode = 'all', revision = 0, laboratorio =
               <div><small>Sondas con datos</small><strong>{reporte.sondasConDatos} / {reporte.sondasActivas}</strong></div>
               <div><small>Lecturas del mes</small><strong>{reporte.lecturas}</strong></div>
             </div>
-            <div className="report-table-wrap">
+            <div className="report-table-wrap" tabIndex={0} role="region" aria-label="Tabla del reporte mensual">
               <table className="report-table">
                 <thead><tr><th>Sonda</th><th>Cuadrante</th><th>Lecturas</th><th>Media</th><th>Mínimo</th><th>Máximo</th></tr></thead>
                 <tbody>{reporte.sondas.map(s => <tr key={s.idSonda}>
@@ -150,8 +161,8 @@ export default function ValleReports({ mode = 'all', revision = 0, laboratorio =
             </div>
             <p className="valle-nota">Las sondas sin lecturas permanecen visibles. Los valores firmados, incluidos los negativos, se incluyen en los promedios. Interprétalos solo con una referencia de medición consistente; no representan una estimación hidrológica espacial.</p>
             <div className="report-actions no-print">
-              <button className="btn-small" type="button" onClick={() => exportarCsv(reporte, laboratorio)}>Exportar CSV (Excel)</button>
-              <button className="btn-small" type="button" onClick={() => window.print()}>Imprimir / Guardar PDF</button>
+              <button className="btn-small" type="button" disabled={!fuenteConfirmada} onClick={() => exportarCsv(reporte, laboratorio)}>Exportar CSV (Excel)</button>
+              <button className="btn-small" type="button" disabled={!fuenteConfirmada} onClick={() => window.print()}>Imprimir / Guardar PDF</button>
             </div>
           </>
         )}

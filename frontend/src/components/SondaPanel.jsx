@@ -5,7 +5,7 @@ const CLASES = { inactive: 'unknown', missing: 'unknown', unassessed: 'unknown',
 const ETIQUETAS = { missing: 'SIN DATOS', unassessed: 'SIN EVALUAR', normal: 'NORMAL', alert: 'ALERTA' };
 
 export default function SondaPanel({
-  sondas, onNew, onEdit, onDelete, onTrend, canManage = false,
+  sondas, onNew, onEdit, onDelete, onTrend, canManage = false, retirando = false,
   total, query, onQuery, filter, onFilter, stateFilter, onStateFilter, vigenciaFilter, onVigenciaFilter,
 }) {
   const limpiarFiltros = () => {
@@ -19,7 +19,7 @@ export default function SondaPanel({
     <aside className="side-panel">
       <div className="side-panel-head">
         <h3>Sondas registradas</h3>
-        {canManage && <button className="btn-small" onClick={onNew}>+ Nueva</button>}
+        {canManage && <button className="btn-small" disabled={retirando} onClick={onNew}>+ Nueva</button>}
       </div>
 
       <div className="monitor-filters">
@@ -87,9 +87,9 @@ export default function SondaPanel({
             <div className="row-actions">
               {canManage && (
                 <>
-                  <button className="btn-small" onClick={() => onEdit(s)}>Editar</button>
+                  <button className="btn-small" disabled={retirando} onClick={() => onEdit(s)}>Editar</button>
                   {s.estado !== 'RETIRADA' && (
-                    <button className="btn-small danger" onClick={() => onDelete(s.idSonda)}>Retirar</button>
+                    <button className="btn-small danger" disabled={retirando} onClick={() => onDelete(s.idSonda)}>Retirar</button>
                   )}
                 </>
               )}
