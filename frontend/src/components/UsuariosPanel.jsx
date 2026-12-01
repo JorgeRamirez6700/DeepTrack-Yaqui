@@ -7,20 +7,22 @@ const ROLES = ['ADMINISTRADOR','ANALISTA','DIRECTOR','CONSULTA'];
 function UsuarioForm({ cuenta, currentUser, onClose, onSaved }) {
   const ref = useRef(null);
   const [busy,setBusy] = useState(false);
+  const guardando = useRef(false);
   const [error,setError] = useState('');
   const [form,setForm] = useState({ nombreCompleto:cuenta?.nombreCompleto ?? '', usuarioLogin:cuenta?.usuarioLogin ?? '', password:'', rol:cuenta?.rol ?? 'CONSULTA', estado:cuenta?.estado ?? 'ACTIVO' });
   const own = cuenta?.usuarioLogin === currentUser;
-  useDialog(ref, () => { if (!busy) onClose(); });
+  useDialog(ref, () => { if (!guardando.current) onClose(); });
   const change = key => e => setForm(f => ({...f,[key]:e.target.value}));
   async function save(e) {
     e.preventDefault();
-    if (busy) return;
+    if (guardando.current) return;
+    guardando.current = true;
     setBusy(true); setError('');
     try {
       if (cuenta) await api.actualizarUsuario(cuenta.idUsuario,{nombreCompleto:form.nombreCompleto,rol:form.rol,estado:form.estado});
       else await api.crearUsuario({nombreCompleto:form.nombreCompleto,usuarioLogin:form.usuarioLogin,password:form.password,rol:form.rol});
       onSaved();
-    } catch(e) { setError(e.message); setBusy(false); }
+    } catch(e) { setError(e.message); guardando.current = false; setBusy(false); }
   }
   return <div className="modal-backdrop"><div ref={ref} className="modal narrow" role="dialog" aria-modal="true" aria-labelledby="user-form-title" tabIndex={-1}>
     <div className="modal-head"><h3 id="user-form-title">{cuenta?'Editar cuenta':'Nueva cuenta'}</h3><button className="modal-close" type="button" disabled={busy} onClick={onClose} aria-label="Cerrar">×</button></div>

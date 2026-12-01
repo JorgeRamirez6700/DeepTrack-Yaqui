@@ -30,8 +30,9 @@ public class UsuarioController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public UsuarioDTO crear(@Valid @RequestBody UsuarioRequest req) {
-        return usuarioService.crear(req);
+    public UsuarioDTO crear(@Valid @RequestBody UsuarioRequest req,
+                             @AuthenticationPrincipal LoginResponse actor) {
+        return usuarioService.crearComoAdministrador(req, actor.usuario());
     }
     @PutMapping("/{id}")
     public UsuarioDTO actualizar(@PathVariable Long id, @Valid @RequestBody UsuarioUpdateRequest req,
