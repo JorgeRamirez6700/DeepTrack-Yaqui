@@ -29,6 +29,22 @@ class ProduccionConfigTest {
         env.setProperty("spring.datasource.url","jdbc:sqlserver://sql.example:1433");
         assertFalse(new ModoOperacion(env).escrituraSondas());
     }
+    @Test void proxySoloAceptaLoopbackYConfiguracionEsperada() {
+        var env = new MockEnvironment()
+            .withProperty("server.forward-headers-strategy", "native")
+            .withProperty("server.tomcat.remoteip.internal-proxies", "127[.]0[.]0[.]1|::1|0:0:0:0:0:0:0:1")
+            .withProperty("server.tomcat.remoteip.protocol-header", "X-Forwarded-Proto")
+            .withProperty("server.tomcat.remoteip.remote-ip-header", "X-Forwarded-For");
+        assertDoesNotThrow(() -> ProduccionConfig.validarProxy(env));
+        var patron = java.util.regex.Pattern.compile(env.getProperty("server.tomcat.remoteip.internal-proxies"));
+        for (String ip : new String[]{"127.0.0.1", "::1", "0:0:0:0:0:0:0:1"}) assertTrue(patron.matcher(ip).matches());
+        for (String ip : new String[]{"127.0.0.2", "10.0.0.1", "192.168.1.1"}) assertFalse(patron.matcher(ip).matches());
+        env.setProperty("server.tomcat.remoteip.trusted-proxies", ".*");
+        assertThrows(IllegalStateException.class, () -> ProduccionConfig.validarProxy(env));
+        env.setProperty("server.tomcat.remoteip.trusted-proxies", "");
+        env.setProperty("server.tomcat.remoteip.internal-proxies", ".*");
+        assertThrows(IllegalStateException.class, () -> ProduccionConfig.validarProxy(env));
+    }
     @Test void httpsNoConfiaDirectamenteEnCabecera() throws Exception {
         var req=new MockHttpServletRequest("POST","/api/auth/login");
         req.addHeader("X-Forwarded-Proto","https");

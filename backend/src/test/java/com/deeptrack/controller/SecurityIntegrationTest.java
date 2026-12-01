@@ -66,6 +66,9 @@ class SecurityIntegrationTest {
         mvc.perform(get("/api/sondas").session(session)).andExpect(status().isOk());
         mvc.perform(get("/api/usuarios").session(session)).andExpect(status().isForbidden());
         mvc.perform(get("/api/auditoria").session(session)).andExpect(status().isForbidden());
+        mvc.perform(post("/logout").session(session).header("X-CSRF-TOKEN", token))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isOk());
         mvc.perform(post("/api/auth/logout").session(session).header("X-CSRF-TOKEN", token))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/sondas")).andExpect(status().isUnauthorized());

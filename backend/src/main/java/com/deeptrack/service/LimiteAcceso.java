@@ -29,9 +29,11 @@ public class LimiteAcceso {
         cuentas.values().removeIf(v->v.vence()<=ahora);
         origenes.values().removeIf(v->v.vence()<=ahora);
         String cuenta=login.trim().toLowerCase(Locale.ROOT);
-        if(!disponible(cuentas,cuenta,8)||!disponible(origenes,ip,40)) throw limitado();
-        incrementar(cuentas,cuenta,ahora);
+        if(!disponible(origenes,ip,40)) throw limitado();
+        // Cuenta también los intentos rechazados por límite de cuenta.
         incrementar(origenes,ip,ahora);
+        if(!disponible(cuentas,cuenta,8)) throw limitado();
+        incrementar(cuentas,cuenta,ahora);
     }
     private static boolean disponible(Map<String,Ventana> map,String key,int max){
         Ventana v=map.get(key);

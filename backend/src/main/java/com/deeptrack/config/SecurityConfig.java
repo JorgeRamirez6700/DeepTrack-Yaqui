@@ -29,6 +29,7 @@ public class SecurityConfig {
             .addFilterBefore(new SessionAccountValidationFilter(usuarios), AuthorizationFilter.class)
             .formLogin(form -> form.disable())
             .httpBasic(basic -> basic.disable())
+            .logout(logout -> logout.disable())
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()

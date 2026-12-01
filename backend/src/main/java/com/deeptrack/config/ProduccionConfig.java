@@ -25,6 +25,15 @@ public class ProduccionConfig {
             throw new IllegalStateException("DB_URL debe apuntar a una base DeepTrack_App separada con TLS y certificado verificado");
     }
 
+    static void validarProxy(Environment env) {
+        if (!"native".equals(env.getProperty("server.forward-headers-strategy"))
+                || !"127[.]0[.]0[.]1|::1|0:0:0:0:0:0:0:1".equals(env.getProperty("server.tomcat.remoteip.internal-proxies"))
+                || !"X-Forwarded-Proto".equalsIgnoreCase(env.getProperty("server.tomcat.remoteip.protocol-header"))
+                || !"X-Forwarded-For".equalsIgnoreCase(env.getProperty("server.tomcat.remoteip.remote-ip-header"))
+                || !env.getProperty("server.tomcat.remoteip.trusted-proxies", "").isBlank())
+            throw new IllegalStateException("Se requiere un proxy local confiable y cabeceras controladas");
+    }
+
     @Bean(destroyMethod="close")
     DataSource dataSource(Environment env) {
         if (!env.getProperty("deeptrack.institucional.autorizado",Boolean.class,false)
@@ -37,6 +46,7 @@ public class ProduccionConfig {
                 || !"127.0.0.1".equals(env.getProperty("server.address"))
                 || !env.getProperty("server.servlet.session.cookie.secure",Boolean.class,false))
             throw new IllegalStateException("Perfil prod no autorizado o configuración de seguridad incompatible");
+        validarProxy(env);
         String url=env.getRequiredProperty("spring.datasource.url");
         validarUrl(url);
         String usuario=env.getRequiredProperty("spring.datasource.username");

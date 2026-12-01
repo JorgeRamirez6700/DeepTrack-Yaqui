@@ -22,7 +22,7 @@ server:
   forward-headers-strategy: native
   tomcat:
     remoteip:
-      internal-proxies: '127\\.0\\.0\\.1|::1|0:0:0:0:0:0:0:1'
+      internal-proxies: '127[.]0[.]0[.]1|::1|0:0:0:0:0:0:0:1'
       protocol-header: X-Forwarded-Proto
       remote-ip-header: X-Forwarded-For
   servlet:
