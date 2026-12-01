@@ -43,13 +43,13 @@ class ReportesServiceTest {
         when(sondas.findAll()).thenReturn(List.of(
             sonda("A", "ACTIVA"), sonda("B", "ACTIVA"), sonda("SIN-DATOS", "ACTIVA"),
             sonda("C", "INACTIVA")));
-        when(lecturas.findByFechaHoraGreaterThanEqualAndFechaHoraLessThanOrderByFechaHoraAsc(any(), any()))
-            .thenReturn(List.of(
+        when(lecturas.agregarPorSonda(any(), any(), any(), any(), anyDouble(), anyDouble()))
+            .thenAnswer(inv -> AgregadosFixture.agrupar(inv.getArgument(0), List.of(
                 new Lectura("A", 10.0, mes.atDay(2).atStartOfDay()),
                 new Lectura("A", 10.0, mes.atDay(3).atStartOfDay()),
                 new Lectura("A", 10.0, mes.atDay(4).atStartOfDay()),
                 new Lectura("B", 20.0, mes.atDay(4).atStartOfDay()),
-                new Lectura("C", 100.0, mes.atDay(5).atStartOfDay())));
+                new Lectura("C", 100.0, mes.atDay(5).atStartOfDay())), false));
         ResumenMensualDTO resultado = service.reporte(mes.getYear(), mes.getMonthValue());
         assertEquals(3, resultado.sondasActivas());
         assertEquals(2, resultado.sondasConDatos());
@@ -64,9 +64,9 @@ class ReportesServiceTest {
     @Test
     void tendenciaConservaMesesSinLecturas() {
         when(sondas.findAll()).thenReturn(List.of(sonda("A", "ACTIVA")));
-        when(lecturas.findByFechaHoraGreaterThanEqualAndFechaHoraLessThanOrderByFechaHoraAsc(any(), any()))
-            .thenReturn(List.of(
-                new Lectura("A", 12.0, YearMonth.now().atDay(1).atStartOfDay())));
+        when(lecturas.agregarPorMes(any(), any(), any(), any(), anyDouble(), anyDouble()))
+            .thenAnswer(inv -> AgregadosFixture.agrupar(inv.getArgument(0), List.of(
+                new Lectura("A", 12.0, YearMonth.now().atDay(1).atStartOfDay())), true));
         TendenciaMensualDTO resultado = service.tendencia(6);
         assertEquals(6, resultado.meses().size());
         assertNull(resultado.meses().get(0).profundidadMediaM());
@@ -88,10 +88,10 @@ class ReportesServiceTest {
     void mensualNoDescartaLecturasFirmadasNegativas() {
         YearMonth mes = YearMonth.now().minusMonths(1);
         when(sondas.findAll()).thenReturn(List.of(sonda("A", "ACTIVA")));
-        when(lecturas.findByFechaHoraGreaterThanEqualAndFechaHoraLessThanOrderByFechaHoraAsc(any(), any()))
-            .thenReturn(List.of(
+        when(lecturas.agregarPorSonda(any(), any(), any(), any(), anyDouble(), anyDouble()))
+            .thenAnswer(inv -> AgregadosFixture.agrupar(inv.getArgument(0), List.of(
                 new Lectura("A", -7.0, mes.atDay(2).atStartOfDay()),
-                new Lectura("A", 3.0, mes.atDay(3).atStartOfDay())));
+                new Lectura("A", 3.0, mes.atDay(3).atStartOfDay())), false));
         ResumenMensualDTO resultado = service.reporte(mes.getYear(), mes.getMonthValue());
         assertEquals(2, resultado.lecturas());
         assertEquals(-2.0, resultado.profundidadMediaM());
@@ -101,9 +101,9 @@ class ReportesServiceTest {
     @Test
     void tendenciaIncluyeLecturasFirmadasNegativas() {
         when(sondas.findAll()).thenReturn(List.of(sonda("A", "ACTIVA")));
-        when(lecturas.findByFechaHoraGreaterThanEqualAndFechaHoraLessThanOrderByFechaHoraAsc(any(), any()))
-            .thenReturn(List.of(
-                new Lectura("A", -6.0, YearMonth.now().atDay(1).atStartOfDay())));
+        when(lecturas.agregarPorMes(any(), any(), any(), any(), anyDouble(), anyDouble()))
+            .thenAnswer(inv -> AgregadosFixture.agrupar(inv.getArgument(0), List.of(
+                new Lectura("A", -6.0, YearMonth.now().atDay(1).atStartOfDay())), true));
         TendenciaMensualDTO resultado = service.tendencia(6);
         assertEquals(-6.0, resultado.meses().get(5).profundidadMediaM());
     }

@@ -24,13 +24,13 @@ function UsuarioForm({ cuenta, currentUser, onClose, onSaved }) {
   }
   return <div className="modal-backdrop"><div ref={ref} className="modal narrow" role="dialog" aria-modal="true" aria-labelledby="user-form-title" tabIndex={-1}>
     <div className="modal-head"><h3 id="user-form-title">{cuenta?'Editar cuenta':'Nueva cuenta'}</h3><button className="modal-close" type="button" disabled={busy} onClick={onClose} aria-label="Cerrar">×</button></div>
-    <form onSubmit={save}>
+    <form onSubmit={save} aria-busy={busy}>
       {error && <p className="error-msg" role="alert">{error}</p>}
-      <div className="field"><label htmlFor="u-name">Nombre completo</label><input id="u-name" required maxLength={120} value={form.nombreCompleto} onChange={change('nombreCompleto')} /></div>
-      <div className="field"><label htmlFor="u-login">Usuario</label><input id="u-login" required maxLength={60} disabled={!!cuenta} autoComplete="off" value={form.usuarioLogin} onChange={change('usuarioLogin')} /></div>
-      {!cuenta && <div className="field"><label htmlFor="u-password">Contraseña inicial (mínimo 15 caracteres)</label><input id="u-password" type="password" autoComplete="new-password" required minLength={15} maxLength={128} value={form.password} onChange={change('password')} /></div>}
-      <div className="form-row"><div className="field"><label htmlFor="u-role">Rol</label><select id="u-role" value={form.rol} disabled={own} onChange={change('rol')}>{ROLES.map(r=><option key={r}>{r}</option>)}</select></div>
-      {cuenta && <div className="field"><label htmlFor="u-state">Estado</label><select id="u-state" value={form.estado} disabled={own} onChange={change('estado')}><option>ACTIVO</option><option>INACTIVO</option></select></div>}</div>
+      <div className="field"><label htmlFor="u-name">Nombre completo</label><input id="u-name" disabled={busy} required maxLength={120} value={form.nombreCompleto} onChange={change('nombreCompleto')} /></div>
+      <div className="field"><label htmlFor="u-login">Usuario</label><input id="u-login" required maxLength={60} disabled={busy || !!cuenta} autoComplete="off" value={form.usuarioLogin} onChange={change('usuarioLogin')} /></div>
+      {!cuenta && <div className="field"><label htmlFor="u-password">Contraseña inicial (mínimo 15 caracteres)</label><input id="u-password" disabled={busy} type="password" autoComplete="new-password" required minLength={15} maxLength={128} value={form.password} onChange={change('password')} /></div>}
+      <div className="form-row"><div className="field"><label htmlFor="u-role">Rol</label><select id="u-role" value={form.rol} disabled={busy || own} onChange={change('rol')}>{ROLES.map(r=><option key={r}>{r}</option>)}</select></div>
+      {cuenta && <div className="field"><label htmlFor="u-state">Estado</label><select id="u-state" value={form.estado} disabled={busy || own} onChange={change('estado')}><option>ACTIVO</option><option>INACTIVO</option></select></div>}</div>
       {own && <p className="users-note">No puedes retirar tus propios permisos ni desactivar tu cuenta.</p>}
       <div className="form-actions"><button type="button" className="btn-secondary" disabled={busy} onClick={onClose}>Cancelar</button><button className="btn-primary" disabled={busy}>{busy?'Guardando…':'Guardar'}</button></div>
     </form></div></div>;

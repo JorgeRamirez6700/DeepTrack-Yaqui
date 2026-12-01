@@ -49,8 +49,8 @@ public class SondaService {
     public List<SondaDTO> listar() {
         List<Sonda> sondas = sondaRepository.findAll();
         if (sondas.isEmpty()) return List.of();
-        Map<String, Lectura> ultimas = lecturaRepository.findUltimasPorSonda(
-                sondas.stream().map(Sonda::getIdSonda).toList()).stream()
+        Map<String, Lectura> ultimas = LotesSondas.consultar(
+                sondas.stream().map(Sonda::getIdSonda).toList(), lecturaRepository::findUltimasPorSonda).stream()
                 .collect(Collectors.toMap(Lectura::getIdSonda, lectura -> lectura));
         LocalDateTime ahora = LocalDateTime.now();
         return sondas.stream()

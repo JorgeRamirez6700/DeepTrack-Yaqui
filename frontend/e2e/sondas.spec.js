@@ -261,3 +261,85 @@ test('auditoría solo para administrador y cambio de contraseña revoca sesión'
   await expect(page.getByRole('button',{name:'Iniciar sesión',exact:true})).toBeVisible();
   await login(page,'analista','Frase de pruebas 2026 segura');
 });
+
+test('QA 0.22: fuente confirmada, guardado protegido, calendario y navegación móvil', async ({page}) => {
+  await page.route('**/api/configuracion/capacidades', route => route.fulfill({status:503,json:{message:'No disponible'}}));
+  await login(page);
+  await expect(page.getByText('Fuente sin confirmar',{exact:true}).first()).toBeVisible();
+  await expect(page.getByRole('button',{name:'Reintentar configuración'})).toBeVisible();
+  await abrirMapa(page);
+  await expect(page.getByRole('button',{name:'+ Nueva',exact:true})).toHaveCount(0);
+  await fila(page,'SN-YQ-012').getByRole('button',{name:'Ver tendencia'}).click();
+  const detalle=page.getByRole('dialog');
+  await expect(detalle.getByRole('region',{name:'Indicadores del periodo'})).toBeVisible();
+  await expect(detalle.getByRole('button',{name:'Exportar Excel'})).toBeDisabled();
+  await detalle.getByRole('button',{name:'Cerrar',exact:true}).click();
+  await page.unroute('**/api/configuracion/capacidades');
+  await page.getByRole('button',{name:'Reintentar configuración'}).click();
+  await expect(page.getByRole('button',{name:'+ Nueva',exact:true})).toBeVisible();
+  await expect(page.getByText('Datos de desarrollo',{exact:true}).first()).toBeVisible();
+
+  const id='QA-E2E-PENDIENTE';
+  let liberar;
+  const espera=new Promise(resolve=>{liberar=resolve;});
+  await page.route('**/api/sondas',async route=>{
+    if(route.request().method()!=='POST') return route.continue();
+    await espera;
+    await route.continue();
+  });
+  await page.getByRole('button',{name:'+ Nueva',exact:true}).click();
+  const modal=page.getByRole('dialog');
+  await modal.getByLabel('ID de sonda').fill(id);
+  await modal.getByLabel('Cuadrante').fill('QA');
+  await modal.getByLabel('Latitud').fill('27.35');
+  await modal.getByLabel('Longitud').fill('-109.95');
+  await guardar(page);
+  try {
+    await expect(modal.getByRole('button',{name:'Cerrar',exact:true})).toBeDisabled();
+    await expect(modal.getByRole('button',{name:'Cancelar'})).toBeDisabled();
+    await expect(modal.getByLabel('Cuadrante')).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeVisible();
+  } finally { liberar(); }
+  await expect(modal).toHaveCount(0);
+  await expect(fila(page,id)).toBeVisible();
+  await page.unroute('**/api/sondas');
+
+  // Reproducir cambio de año sin recargar la SPA y conservar el periodo seleccionado.
+  await page.clock.setFixedTime(new Date('2025-12-31T12:00:00'));
+  await page.getByRole('button',{name:'Reportes',exact:true}).click();
+  const anio=page.getByLabel('Año',{exact:true}), mes=page.getByLabel('Mes',{exact:true});
+  await expect(anio).toHaveValue('2025');
+  await mes.selectOption('11');
+  await page.clock.setFixedTime(new Date('2026-01-01T12:00:00'));
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await expect(anio.locator('option[value="2026"]')).toHaveCount(1);
+  await expect(anio).toHaveValue('2025');
+  await expect(mes).toHaveValue('11');
+  await anio.selectOption('2026');
+  await expect(mes).toHaveValue('1');
+  await expect(mes.locator('option[value="2"]')).toHaveAttribute('disabled', '');
+  await expect(mes.locator('option[value="1"]')).not.toHaveAttribute('disabled', '');
+
+  await page.setViewportSize({width:390,height:844});
+  const menu=page.getByRole('button',{name:'Abrir navegación'});
+  await menu.click();
+  const nav=page.getByRole('dialog',{name:'Navegación principal'});
+  await expect(nav).toBeVisible();
+  await expect(nav.getByRole('button',{name:'Cerrar navegación'})).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(nav.getByRole('button',{name:'Cerrar sesión'})).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(nav.getByRole('button',{name:'Cerrar navegación'})).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(nav).toHaveCount(0);
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await nav.getByRole('button',{name:'Mapa de pozos',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Mapa de pozos',exact:true})).toBeVisible();
+  await expect(nav).toHaveCount(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth+1)).toBeTruthy();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.getByRole('button',{name:/Activar modo/}).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme',/light|dark/);
+});

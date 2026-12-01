@@ -2,7 +2,7 @@ package com.deeptrack.service;
 
 import com.deeptrack.dto.AnalisisDTO;
 import com.deeptrack.exception.ApiException;
-import com.deeptrack.model.Lectura;
+import com.deeptrack.repository.AgregadoLectura;
 import com.deeptrack.model.Sonda;
 import com.deeptrack.repository.LecturaRepository;
 import com.deeptrack.repository.SondaRepository;
@@ -37,33 +37,22 @@ public class AnalisisService {
         }
         var activas = inventario.values().stream().filter(s -> "ACTIVA".equals(s.getEstado())).toList();
         Set<String> requeridas = activas.stream().map(Sonda::getIdSonda).collect(Collectors.toSet());
-        requeridas.addAll(seleccion);
-
-        Map<String, DoubleSummaryStatistics> total = new HashMap<>();
-        Map<String, Map<LocalDate, DoubleSummaryStatistics>> diario = new HashMap<>();
-        Set<String> comparadas = new HashSet<>(seleccion);
-        // Lotes acotados para no superar el límite de parámetros de SQL Server.
-        List<String> lote = new ArrayList<>(requeridas);
-        for (int i = 0; i < lote.size(); i += 1000) {
-            for (Lectura l : lecturas.findIntervalo(lote.subList(i, Math.min(i + 1000, lote.size())),
-                    intervalo.inicio(), intervalo.fin(), intervalo.ahora())) {
-                Double valor = l.getProfundidadM();
-                if (valor == null || !Double.isFinite(valor)) continue;
-                total.computeIfAbsent(l.getIdSonda(), k -> new DoubleSummaryStatistics()).accept(valor);
-                if (comparadas.contains(l.getIdSonda())) {
-                    diario.computeIfAbsent(l.getIdSonda(), k -> new HashMap<>())
-                            .computeIfAbsent(l.getFechaHora().toLocalDate(), k -> new DoubleSummaryStatistics()).accept(valor);
-                }
-            }
-        }
+        Map<String, AgregadoLectura> total = AgregacionLecturas.consultar(lecturas, requeridas,
+            intervalo.inicio(), intervalo.fin(), intervalo.ahora(), AgregacionLecturas.Grupo.SONDA)
+            .stream().collect(Collectors.toMap(AgregadoLectura::idSonda, x -> x));
+        // Solo se agrupan por día las sondas realmente seleccionadas (máximo cinco).
+        Map<String, Map<LocalDate, AgregadoLectura>> diario = AgregacionLecturas.consultar(lecturas, seleccion,
+            intervalo.inicio(), intervalo.fin(), intervalo.ahora(), AgregacionLecturas.Grupo.DIA)
+            .stream().collect(Collectors.groupingBy(AgregadoLectura::idSonda,
+                Collectors.toMap(x -> LocalDate.of(x.anio(), x.mes(), x.dia()), x -> x)));
         List<AnalisisDTO.Serie> series = seleccion.stream().map(id -> {
             Sonda s = inventario.get(id);
             var dias = diario.getOrDefault(id, Map.of());
             return new AnalisisDTO.Serie(id, s.getCuadrante(), s.getEstado(),
                     desde.datesUntil(hasta.plusDays(1)).map(d -> {
                         var stats = dias.get(d);
-                        return new AnalisisDTO.Dia(d, stats == null ? null : stats.getAverage(),
-                                stats == null ? 0 : stats.getCount());
+                        return new AnalisisDTO.Dia(d, stats == null ? null : stats.promedio(),
+                                stats == null ? 0 : stats.cantidad());
                     }).toList());
         }).toList();
 
@@ -71,9 +60,9 @@ public class AnalisisService {
                 TreeMap::new, Collectors.toList()));
         List<AnalisisDTO.Cuadrante> cuadrantes = grupos.entrySet().stream().map(e -> {
             var datos = e.getValue().stream().map(s -> total.get(s.getIdSonda())).filter(Objects::nonNull).toList();
-            var media = datos.stream().mapToDouble(DoubleSummaryStatistics::getAverage).average();
+            var media = datos.stream().mapToDouble(AgregadoLectura::promedio).average();
             return new AnalisisDTO.Cuadrante(e.getKey(), e.getValue().size(), datos.size(),
-                    datos.stream().mapToLong(DoubleSummaryStatistics::getCount).sum(),
+                    datos.stream().mapToLong(AgregadoLectura::cantidad).sum(),
                     media.isPresent() ? media.getAsDouble() : null);
         }).toList();
         return new AnalisisDTO(desde, hasta, series, cuadrantes);

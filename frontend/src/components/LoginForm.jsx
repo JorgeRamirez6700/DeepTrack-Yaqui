@@ -10,6 +10,7 @@ export default function LoginForm({ onLogin }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     if (!usuario.trim() || !password.trim()) {
       setError('Ingresa usuario y contraseña para continuar.');
       return;
@@ -49,19 +50,19 @@ export default function LoginForm({ onLogin }) {
 
       <main className="login-form-wrap">
         <div className="login-theme"><ThemeSelector compact /></div>
-        <form className="login-form" onSubmit={handleSubmit}>
+        <form className="login-form" onSubmit={handleSubmit} aria-busy={loading}>
           <h2>Iniciar sesión</h2>
           <p className="sub">Ingresa con tu cuenta institucional.</p>
 
-          {error && <div className="error-msg">{error}</div>}
+          {error && <div className="error-msg" role="alert">{error}</div>}
 
           <div className="field">
             <label htmlFor="usuario">Usuario</label>
-            <input id="usuario" value={usuario} onChange={(e) => setUsuario(e.target.value)} autoFocus />
+            <input id="usuario" autoComplete="username" required maxLength={60} disabled={loading} value={usuario} onChange={(e) => setUsuario(e.target.value)} autoFocus />
           </div>
           <div className="field">
             <label htmlFor="password">Contraseña</label>
-            <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <input id="password" type="password" autoComplete="current-password" required maxLength={128} disabled={loading} value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
 
           <button type="submit" className="btn-primary" disabled={loading}>

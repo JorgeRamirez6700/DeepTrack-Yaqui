@@ -5,7 +5,9 @@ import { lecturaOpcional } from '../utils/lecturaOpcional.js';
 export default function SondaForm({ sonda, onSave, onDelete, onClose }) {
   const editing = Boolean(sonda);
   const dialogRef = useRef(null);
-  useDialog(dialogRef, onClose);
+  const bloqueo = useRef(false);
+  const cerrar = () => { if (!bloqueo.current) onClose(); };
+  useDialog(dialogRef, cerrar);
   const [form, setForm] = useState({
     idSonda: sonda?.idSonda ?? '',
     cuadrante: sonda?.cuadrante ?? '',
@@ -21,6 +23,8 @@ export default function SondaForm({ sonda, onSave, onDelete, onClose }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (bloqueo.current) return;
+    bloqueo.current = true;
     setError('');
     setSaving(true);
     try {
@@ -37,20 +41,30 @@ export default function SondaForm({ sonda, onSave, onDelete, onClose }) {
       );
     } catch (err) {
       setError(err.message);
+      bloqueo.current = false;
       setSaving(false);
     }
   };
 
+  const retirar = async () => {
+    if (bloqueo.current) return;
+    bloqueo.current = true; setSaving(true);
+    try { await onDelete(sonda.idSonda); }
+    finally { bloqueo.current = false; setSaving(false); }
+  };
+
   return (
-    <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && cerrar()}>
       <div ref={dialogRef} className="modal narrow" role="dialog" aria-modal="true" aria-labelledby="form-title" tabIndex={-1}>
         <div className="modal-head">
           <h3 id="form-title">{editing ? 'Editar sonda' : 'Nueva sonda'}</h3>
-          <button className="modal-close" onClick={onClose} aria-label="Cerrar">✕</button>
+          <button className="modal-close" type="button" disabled={saving} onClick={cerrar} aria-label="Cerrar">✕</button>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          {error && <div className="error-msg">{error}</div>}
+        <form onSubmit={handleSubmit} aria-busy={saving}>
+          {error && <div className="error-msg" role="alert">{error}</div>}
+          {saving && <p role="status" className="users-note">Procesando operación…</p>}
+          <fieldset className="form-fields" disabled={saving}>
 
           <div className="field">
             <label htmlFor="s-id">ID de sonda</label>
@@ -90,17 +104,18 @@ export default function SondaForm({ sonda, onSave, onDelete, onClose }) {
           {form.estado !== 'ACTIVA' && <p className="users-note">Las sondas no activas conservan sus lecturas, pero no admiten nuevas mediciones. Para reactivar una sonda retirada selecciona ACTIVA y guarda.</p>}
 
           <div className="form-actions">
-            <button type="button" className="btn-secondary" onClick={onClose}>Cancelar</button>
+            <button type="button" className="btn-secondary" onClick={cerrar}>Cancelar</button>
             <button type="submit" className="btn-primary" disabled={saving}>
               {saving ? 'Guardando…' : 'Guardar sonda'}
             </button>
           </div>
 
           {editing && sonda.estado !== 'RETIRADA' && (
-            <button type="button" className="delete-link" onClick={() => onDelete(sonda.idSonda)}>
+            <button type="button" className="delete-link" onClick={retirar}>
               Retirar esta sonda (conservar historial)
             </button>
           )}
+          </fieldset>
         </form>
       </div>
     </div>

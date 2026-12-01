@@ -45,4 +45,29 @@ public interface LecturaRepository extends JpaRepository<Lectura, Long> {
     List<Lectura> findByFechaHoraGreaterThanEqualAndFechaHoraLessThanOrderByFechaHoraAsc(
             LocalDateTime inicio, LocalDateTime fin);
 
+    // HQL portable entre H2 y SQL Server. Los límites excluyen NaN/infinito en H2;
+    // SQL Server FLOAT no admite esos valores. No se impone un rango hidrológico.
+    String FILTRO_AGREGADO = """
+        from Lectura l where l.idSonda in :ids
+        and l.fechaHora >= :desde and l.fechaHora < :fin and l.fechaHora <= :ahora
+        and l.profundidadM between :minimo and :maximo
+        """;
+
+    @Query("select new com.deeptrack.repository.AgregadoLectura(l.idSonda, 0, 0, 0, count(l), avg(l.profundidadM), min(l.profundidadM), max(l.profundidadM)) "
+        + FILTRO_AGREGADO + " group by l.idSonda")
+    List<AgregadoLectura> agregarPorSonda(@Param("ids") Collection<String> ids,
+        @Param("desde") LocalDateTime desde, @Param("fin") LocalDateTime fin, @Param("ahora") LocalDateTime ahora,
+        @Param("minimo") double minimo, @Param("maximo") double maximo);
+
+    @Query("select new com.deeptrack.repository.AgregadoLectura(l.idSonda, year(l.fechaHora), month(l.fechaHora), 0, count(l), avg(l.profundidadM), min(l.profundidadM), max(l.profundidadM)) "
+        + FILTRO_AGREGADO + " group by l.idSonda, year(l.fechaHora), month(l.fechaHora)")
+    List<AgregadoLectura> agregarPorMes(@Param("ids") Collection<String> ids,
+        @Param("desde") LocalDateTime desde, @Param("fin") LocalDateTime fin, @Param("ahora") LocalDateTime ahora,
+        @Param("minimo") double minimo, @Param("maximo") double maximo);
+
+    @Query("select new com.deeptrack.repository.AgregadoLectura(l.idSonda, year(l.fechaHora), month(l.fechaHora), day(l.fechaHora), count(l), avg(l.profundidadM), min(l.profundidadM), max(l.profundidadM)) "
+        + FILTRO_AGREGADO + " group by l.idSonda, year(l.fechaHora), month(l.fechaHora), day(l.fechaHora)")
+    List<AgregadoLectura> agregarPorDia(@Param("ids") Collection<String> ids,
+        @Param("desde") LocalDateTime desde, @Param("fin") LocalDateTime fin, @Param("ahora") LocalDateTime ahora,
+        @Param("minimo") double minimo, @Param("maximo") double maximo);
 }

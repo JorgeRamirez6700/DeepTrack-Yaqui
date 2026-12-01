@@ -1,0 +1,8 @@
+# Iteración 0.22 — Pulido visual, accesibilidad y QA
+
+- Conserva paleta, tema oscuro gris azulado y navegación. Ajustes de foco visible, controles táctiles, tablas desplazables con teclado, estado vacío de gráficas en ambos temas, contención de modales y navegación móvil con foco confinado, Escape y restauración.
+- #17: el calendario de reportes se actualiza al montar, refrescar, recuperar foco y cada minuto. Mantiene periodo elegido, no muestra un reporte de otro mes mientras llega la respuesta.
+- Formularios de sonda: bloqueo sincrónico contra doble envío, cierre, edición y retiro mientras se guarda. Retiro directo protegido contra solicitudes simultáneas. Usuarios: campos deshabilitados durante guardado. Inicio de sesión con autocompletado, límites y anuncio de errores. Exportación individual bloquea cierre hasta terminar.
+- Fuente: título del dashboard y resumen distinguen dev, laboratorio e institucional; si no se confirman capacidades, escritura y exportaciones desde la interfaz se bloquean; hay reintento. No se altera autorización del servidor. No se cambia el significado de lecturas ni los límites de alertas.
+- Pruebas de navegador para calendario, bloqueo de formulario, foco móvil y capacidades. Pruebas Java y Node existentes. Sin dependencias nuevas ni cambios de esquema. No certifica WCAG ni pruebas con lectores de pantalla reales, Google Maps con clave, SQL Server o otros navegadores.
+- Riesgos pendientes: #9 referencia física de signo; límite de registros históricos y costo de gráficas/exportaciones masivas, limitador de una instancia y posible bloqueo dirigido; MFA y revisión de infraestructura. Mantener rama test aislada.

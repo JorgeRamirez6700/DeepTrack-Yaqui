@@ -44,7 +44,7 @@ export function generarPdfSonda(r) {
   doc.setProperties({ title: 'DeepTrack Yaqui - Reporte individual', subject: 'Histórico de sonda', creator: 'DeepTrack Yaqui' });
   doc.setFillColor(INK).rect(0, 0, 210, 32, 'F');
   doc.setTextColor('#FFFFFF').setFont('helvetica', 'bold').setFontSize(20).text('DeepTrack Yaqui', 16, 15);
-  doc.setFont('helvetica', 'normal').setFontSize(11).text('REPORTE INDIVIDUAL DE MONITOREO', 16, 24);
+  doc.setFont('helvetica', 'normal').setFontSize(11).text(r.laboratorio ? 'DATOS SINTÉTICOS DE LABORATORIO' : 'REPORTE INDIVIDUAL DE MONITOREO', 16, 24);
   doc.setTextColor(INK).setFont('helvetica', 'bold').setFontSize(15).text('Sonda ' + r.id, 16, 43, { maxWidth: 178 });
   doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(SECONDARY);
   doc.text('Cuadrante: ' + r.cuadrante + '  |  Estado: ' + r.estado, 16, 51, { maxWidth: 178 });

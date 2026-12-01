@@ -454,3 +454,37 @@ button:disabled { cursor: not-allowed; }
 .security-settings form { max-width:460px; margin-top:16px; }
 .security-settings p { color:var(--text-secondary); }
 .audit-pagination { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:16px 0; }
+
+/* 0.22 — ajustes de accesibilidad y coherencia visual sin cambiar la paleta */
+.form-fields { border:0; margin:0; padding:0; min-width:0; }
+.form-fields:disabled { opacity:.75; }
+.field input:focus-visible,.field select:focus-visible,.login-form input:focus-visible,.report-table-wrap:focus-visible { outline:3px solid var(--focus); outline-offset:3px; border-radius:4px; }
+.chart-empty { background:var(--surface-2); color:var(--text-secondary); border-radius:9px; padding:12px; }
+.map-caption { background:var(--panel); color:var(--text-secondary); border-radius:6px; }
+.app-content,.app-main,.valle-reports,.valle-summary,.report-chart-box,.side-panel { min-width:0; }
+.report-table-wrap { max-width:100%; overscroll-behavior-inline:contain; }
+.modal { max-height:88dvh; overscroll-behavior:contain; }
+.modal-close { min-height:36px; min-width:36px; }
+button:disabled { cursor:not-allowed; }
+.mobile-nav-close { margin-left:auto; min-width:36px; min-height:36px; }
+@media(max-width:820px) {
+  .app-sidebar { max-width:calc(100vw - 32px); height:100dvh; overflow-y:auto; }
+  .app-sidebar.mobile-open { visibility:visible; }
+  .mobile-menu-toggle,.theme-toggle,.nav-item { min-height:44px; }
+}
+@media(max-width:600px) {
+  .page-heading,.report-header,.valle-summary-head { flex-wrap:wrap; gap:12px; }
+  .row-actions,.report-actions,.form-actions,.range-group { flex-wrap:wrap; }
+  .row-actions button,.report-actions button,.range-btn { min-height:40px; }
+  .modal { padding:18px 16px; max-width:calc(100vw - 24px); }
+  .analysis-dates,.analysis-dates label { max-width:100%; min-width:0; }
+  .analysis-dates input { max-width:100%; }
+  .settings-card { padding:18px; }
+  .topbar-location { min-width:0; }
+}
+@media print {
+  .users-note,.banner,.sidebar-backdrop { display:none !important; }
+  .report-table-wrap { overflow:visible; }
+  .report-table tr { break-inside:avoid; }
+  .report-table thead { display:table-header-group; }
+}

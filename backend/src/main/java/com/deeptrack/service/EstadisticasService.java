@@ -2,8 +2,8 @@ package com.deeptrack.service;
 
 import com.deeptrack.dto.ResumenValleDTO;
 import com.deeptrack.exception.ApiException;
-import com.deeptrack.model.Lectura;
 import com.deeptrack.model.Sonda;
+import com.deeptrack.repository.AgregadoLectura;
 import com.deeptrack.repository.LecturaRepository;
 import com.deeptrack.repository.SondaRepository;
 import org.springframework.stereotype.Service;
@@ -16,7 +16,6 @@ import java.time.YearMonth;
 import java.time.temporal.TemporalAdjusters;
 import java.util.DoubleSummaryStatistics;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -50,24 +49,13 @@ public class EstadisticasService {
                 .map(Sonda::getIdSonda)
                 .collect(Collectors.toSet());
 
-        List<Lectura> disponibles = idsActivos.isEmpty() ? List.of() : lecturas
-                .findByFechaHoraGreaterThanEqualAndFechaHoraLessThanOrderByFechaHoraAsc(desde, hasta)
-                .stream()
-                .filter(l -> !l.getFechaHora().isAfter(ahora))
-                .filter(l -> idsActivos.contains(l.getIdSonda()))
-                .filter(l -> l.getProfundidadM() != null && Double.isFinite(l.getProfundidadM()))
-                .toList();
-
-        Map<String, DoubleSummaryStatistics> porSonda = disponibles.stream()
-                .collect(Collectors.groupingBy(Lectura::getIdSonda,
-                        Collectors.summarizingDouble(Lectura::getProfundidadM)));
-
-        DoubleSummaryStatistics medias = porSonda.values().stream()
-                .mapToDouble(DoubleSummaryStatistics::getAverage)
-                .summaryStatistics();
+        List<AgregadoLectura> porSonda = AgregacionLecturas.consultar(lecturas, idsActivos, desde, hasta,
+                ahora, AgregacionLecturas.Grupo.SONDA);
+        DoubleSummaryStatistics medias = porSonda.stream().mapToDouble(AgregadoLectura::promedio).summaryStatistics();
+        long cantidad = porSonda.stream().mapToLong(AgregadoLectura::cantidad).sum();
 
         return new ResumenValleDTO(periodo, inicio, hoy,
-                idsActivos.size(), porSonda.size(), disponibles.size(),
+                idsActivos.size(), porSonda.size(), cantidad,
                 medias.getCount() == 0 ? null : redondear(medias.getAverage()),
                 medias.getCount() == 0 ? null : redondear(medias.getMin()),
                 medias.getCount() == 0 ? null : redondear(medias.getMax()));

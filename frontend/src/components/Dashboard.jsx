@@ -13,6 +13,7 @@ const UsuariosPanel = lazy(() => import('./UsuariosPanel.jsx'));
 const AuditoriaPanel = lazy(() => import('./AuditoriaPanel.jsx'));
 import CambioPassword from './CambioPassword.jsx';
 import { ThemeSelector } from './ThemeProvider.jsx';
+import { useDialog } from './useDialog.js';
 
 const PAGES = [
   { id: 'inicio', icon: '◫', title: 'Inicio', subtitle: 'Vista general del monitoreo' },
@@ -24,12 +25,16 @@ const PAGES = [
 
 export default function Dashboard({ user, onLogout }) {
   const [capacidades, setCapacidades] = useState(null);
+  const [errorCapacidades, setErrorCapacidades] = useState(false);
+  const [reintentoCapacidades, setReintentoCapacidades] = useState(0);
   useEffect(() => {
     let activo = true;
+    setErrorCapacidades(false);
     api.capacidades().then(c => { if (activo) setCapacidades(c); })
-      .catch(() => { if (activo) setCapacidades(null); });
+      .catch(() => { if (activo) { setCapacidades(null); setErrorCapacidades(true); } });
     return () => { activo = false; };
-  }, [user.usuario, user.rol]);
+  }, [user.usuario, user.rol, reintentoCapacidades]);
+  const fuente = capacidades ? (capacidades.laboratorio ? 'Laboratorio SQL Server' : capacidades.institucional ? 'Datos institucionales' : 'Datos de desarrollo') : 'Fuente sin confirmar';
   const canManage = capacidades?.escrituraSondas === true && ['ADMINISTRADOR', 'ANALISTA'].includes(user.rol);
   const pages = PAGES.concat(user.rol === 'ADMINISTRADOR' ? [{ id:'usuarios', icon:'♙', title:'Usuarios', subtitle:'Administración de cuentas y permisos' }, { id:'auditoria', icon:'▤', title:'Auditoría', subtitle:'Trazabilidad de accesos y cambios' }] : []);
   const [page, setPage] = useState(() => pages.some(p => p.id === location.hash.slice(1)) ? location.hash.slice(1) : 'inicio');
@@ -41,6 +46,9 @@ export default function Dashboard({ user, onLogout }) {
     catch { return false; }
   });
   const [mobileMenu, setMobileMenu] = useState(false);
+  useDialog(sidebarRef, () => setMobileMenu(false), mobileMenu);
+  const retiroEnCurso = useRef(false);
+  const [retirando, setRetirando] = useState(false);
   const [sondas, setSondas] = useState([]);
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -88,14 +96,11 @@ export default function Dashboard({ user, onLogout }) {
     return () => window.removeEventListener('hashchange', onHash);
   }, [user.rol]);
   useEffect(() => {
-    if (!mobileMenu) return;
-    sidebarRef.current?.querySelector('nav button')?.focus();
-    const close = e => {
-      if (e.key === 'Escape') { setMobileMenu(false); menuRef.current?.focus(); }
-    };
-    document.addEventListener('keydown', close);
-    return () => document.removeEventListener('keydown', close);
-  }, [mobileMenu]);
+    const media = window.matchMedia('(max-width: 820px)');
+    const cambio = () => { if (!media.matches) setMobileMenu(false); };
+    media.addEventListener('change', cambio);
+    return () => media.removeEventListener('change', cambio);
+  }, []);
 
   const elegirPagina = (target) => {
     if (location.hash !== '#' + target) location.hash = target;
@@ -113,14 +118,22 @@ export default function Dashboard({ user, onLogout }) {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm(`¿Retirar la sonda ${id}? Su información y sus lecturas históricas se conservarán. Podrás reactivarla desde Editar.`)) return;
+    if (retiroEnCurso.current) return false;
+    if (!window.confirm(`¿Retirar la sonda ${id}? Su información y sus lecturas históricas se conservarán. Podrás reactivarla desde Editar.`)) return false;
+    retiroEnCurso.current = true;
+    setRetirando(true);
     try {
       await api.eliminarSonda(id);
       setFormState(null);
       setNotice({ text: 'Sonda retirada. Su historial permanece disponible.', error: false });
       await cargar();
+      return true;
     } catch (err) {
       setNotice({ text: err.message, error: true });
+      return false;
+    } finally {
+      retiroEnCurso.current = false;
+      setRetirando(false);
     }
   };
 
@@ -146,6 +159,7 @@ export default function Dashboard({ user, onLogout }) {
       </Suspense>
       <SondaPanel
         canManage={canManage}
+        retirando={retirando}
         sondas={visible}
         total={sondas.length} query={query} onQuery={setQuery}
         filter={filter} onFilter={setFilter} stateFilter={stateFilter} onStateFilter={setStateFilter}
@@ -161,14 +175,14 @@ export default function Dashboard({ user, onLogout }) {
   return (
     <div className={`app-shell${collapsed ? ' shell-collapsed' : ''}`}>
       {mobileMenu && (
-        <button className="sidebar-backdrop" aria-label="Cerrar navegación"
-          onClick={() => { setMobileMenu(false); menuRef.current?.focus(); }} />
+        <div className="sidebar-backdrop" aria-hidden="true" onClick={() => setMobileMenu(false)} />
       )}
       <a className="skip-link" href="#main-content" onClick={e => { e.preventDefault(); mainRef.current?.focus(); }}>Ir al contenido</a>
-      <aside ref={sidebarRef} className={`app-sidebar${mobileMenu ? ' mobile-open' : ''}`} aria-label="Navegación principal">
+      <aside ref={sidebarRef} id="app-navigation" className={`app-sidebar${mobileMenu ? ' mobile-open' : ''}`} role={mobileMenu ? 'dialog' : undefined} aria-modal={mobileMenu ? true : undefined} tabIndex={-1} aria-label="Navegación principal">
         <div className="sidebar-brand">
           <span className="brand-symbol" aria-hidden="true">≈</span>
           <span className="brand-label"><strong>DeepTrack</strong><small>VALLE DEL YAQUI</small></span>
+          {mobileMenu && <button type="button" className="mobile-nav-close btn-small" aria-label="Cerrar navegación" onClick={() => setMobileMenu(false)}>×</button>}
           <button type="button" className="sidebar-collapse" onClick={() => setCollapsed(!collapsed)}
             aria-label={collapsed ? 'Expandir barra lateral' : 'Plegar barra lateral'}
             title={collapsed ? 'Expandir' : 'Plegar'}>{collapsed ? '›' : '‹'}</button>
@@ -198,10 +212,10 @@ export default function Dashboard({ user, onLogout }) {
       <div className="app-content">
         <header className="app-topbar">
           <button ref={menuRef} className="mobile-menu-toggle" type="button" aria-label="Abrir navegación"
-            aria-expanded={mobileMenu} onClick={() => setMobileMenu(true)}>☰</button>
+            aria-expanded={mobileMenu} aria-controls="app-navigation" onClick={() => setMobileMenu(true)}>☰</button>
           <div className="topbar-location"><span>MONITOREO HÍDRICO</span><strong>{activa.title}</strong></div>
           <div className="topbar-actions">
-            <span className="live-indicator"><i aria-hidden="true" /> Datos de desarrollo</span>
+            <span className="live-indicator"><i aria-hidden="true" /> {fuente}</span>
             <ThemeSelector compact />
             <span className="topbar-avatar" title={user.nombreCompleto || user.usuario} aria-hidden="true">
               {(user.nombreCompleto || user.usuario || 'U').slice(0, 1).toUpperCase()}
@@ -214,12 +228,13 @@ export default function Dashboard({ user, onLogout }) {
             <div><span className="eyebrow">DEEPTRACK YAQUI</span>
               <h1>{activa.title}</h1><p>{activa.subtitle}</p></div>
             {page === 'mapa' && canManage && (
-              <button type="button" className="btn-primary page-action"
+              <button type="button" className="btn-primary page-action" disabled={retirando}
                 onClick={() => setFormState({ sonda: null })}>＋ Nueva sonda</button>
             )}
           </div>
 
           {!['configuracion','usuarios','auditoria'].includes(page) && <div className="refresh-row"><span role="status">{loading ? 'Actualizando sondas…' : lastUpdate ? `Sondas: última consulta ${lastUpdate.toLocaleTimeString('es-MX')}${loadError ? ' (datos anteriores)' : ''}` : 'Sin datos cargados'}</span><button type="button" className="btn-small" disabled={loading} onClick={cargar}>↻ Actualizar datos</button></div>}
+          {errorCapacidades && <div className="error-msg banner" role="alert">No se pudo verificar la fuente de datos. Las modificaciones y exportaciones quedan deshabilitadas. <button className="btn-small" onClick={() => setReintentoCapacidades(n=>n+1)}>Reintentar configuración</button></div>}
           {loadError && <div className="error-msg banner" role="alert">
             No se pudieron cargar las sondas: {loadError}. ¿Está funcionando el backend?
             <button type="button" className="btn-small" disabled={loading} onClick={cargar}>Reintentar</button>
@@ -233,7 +248,7 @@ export default function Dashboard({ user, onLogout }) {
                 <div className="overview-card"><span>Alertas de profundidad</span><strong>{lastUpdate && capacidades?.alertaHabilitada ? alertas : '—'}</strong><small>{capacidades?.alertaHabilitada ? 'Según umbral configurado (sondas activas)' : 'Evaluación no habilitada'}</small></div>
                 <div className="overview-card"><span>Lecturas atrasadas</span><strong>{lastUpdate ? atrasadas : '—'}</strong><small>Sondas activas · vigencia al consultar</small></div>
               </div>
-              <ValleSummary revision={revision} />
+              <ValleSummary revision={revision} fuente={fuente} />
               <div className="section-heading"><h2>Mapa y sondas</h2>
                 <button className="btn-small" type="button" onClick={() => elegirPagina('mapa')}>Abrir mapa completo ›</button>
               </div>
@@ -241,20 +256,20 @@ export default function Dashboard({ user, onLogout }) {
             </>
           )}
 
-          {capacidades?.institucional && <p className="users-note" role="status">Modo institucional · Telemetría de solo lectura{!capacidades.alertaHabilitada ? ' · Alertas sin criterio habilitado' : ''}</p>}
+          {capacidades?.institucional && <p className="users-note" role="status">{capacidades.laboratorio ? 'Laboratorio SQL Server · Datos sintéticos' : 'Modo institucional'} · Telemetría de solo lectura{!capacidades.alertaHabilitada ? ' · Alertas sin criterio habilitado' : ''}</p>}
           {page === 'mapa' && mapaPanel}
 
           {page === 'estadisticas' && (
             <>
-              <ValleSummary revision={revision} />
-              <Suspense fallback={<div className="app-loading" role="status">Cargando estadísticas…</div>}><ValleReports mode="trend" revision={revision} /></Suspense>
+              <ValleSummary revision={revision} fuente={fuente} />
+              <Suspense fallback={<div className="app-loading" role="status">Cargando estadísticas…</div>}><ValleReports mode="trend" revision={revision} laboratorio={capacidades?.laboratorio} fuenteConfirmada={capacidades !== null} /></Suspense>
               <Suspense fallback={<div className="app-loading" role="status">Cargando análisis…</div>}>
                 <AnalisisAvanzado sondas={sondas} revision={revision} />
               </Suspense>
             </>
           )}
 
-          {page === 'reportes' && <Suspense fallback={<div className="app-loading" role="status">Preparando reportes…</div>}><ValleReports mode="report" revision={revision} /></Suspense>}
+          {page === 'reportes' && <Suspense fallback={<div className="app-loading" role="status">Preparando reportes…</div>}><ValleReports mode="report" revision={revision} laboratorio={capacidades?.laboratorio} fuenteConfirmada={capacidades !== null} /></Suspense>}
 
           {page === 'usuarios' && user.rol === 'ADMINISTRADOR' && <Suspense fallback={<div className="app-loading" role="status">Cargando usuarios…</div>}><UsuariosPanel currentUser={user.usuario} /></Suspense>}
           {page === 'auditoria' && user.rol === 'ADMINISTRADOR' && <Suspense fallback={<div className="app-loading" role="status">Cargando auditoría…</div>}><AuditoriaPanel /></Suspense>}
@@ -275,7 +290,7 @@ export default function Dashboard({ user, onLogout }) {
       {formState && <SondaForm
         sonda={formState.sonda} onSave={handleSave} onDelete={handleDelete}
         onClose={() => setFormState(null)} />}
-      {trendSonda && <Suspense fallback={<div className="app-loading" role="status">Cargando histórico de la sonda…</div>}><TrendModal sonda={sondas.find(s => s.idSonda === trendSonda.idSonda) ?? trendSonda} revision={revision} onClose={() => setTrendSonda(null)} /></Suspense>}
+      {trendSonda && <Suspense fallback={<div className="app-loading" role="status">Cargando histórico de la sonda…</div>}><TrendModal sonda={sondas.find(s => s.idSonda === trendSonda.idSonda) ?? trendSonda} revision={revision} laboratorio={capacidades?.laboratorio} fuenteConfirmada={capacidades !== null} onClose={() => setTrendSonda(null)} /></Suspense>}
     </div>
   );
 }

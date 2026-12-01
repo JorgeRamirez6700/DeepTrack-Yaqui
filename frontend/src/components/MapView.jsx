@@ -16,7 +16,7 @@ function MapView({ sondas, onSelect }) {
       {API_KEY ? (
         <LoadedMap sondas={sondas} onSelect={onSelect} />
       ) : (
-        <div className="map-placeholder">
+        <div className="map-placeholder" role="status">
           Falta la API Key de Google Maps.<br />
           Copia <code>frontend/.env.example</code> a <code>.env.local</code> y completa{' '}
           <code>VITE_GOOGLE_MAPS_API_KEY</code>.
@@ -47,8 +47,8 @@ function LoadedMap({ sondas, onSelect }) {
     ] : [],
   }), [theme]);
 
-  if (loadError) return <div className="map-placeholder">No se pudo cargar Google Maps.</div>;
-  if (!isLoaded) return <div className="map-placeholder">Cargando mapa…</div>;
+  if (loadError) return <div className="map-placeholder" role="alert">No se pudo cargar Google Maps.</div>;
+  if (!isLoaded) return <div className="map-placeholder" role="status">Cargando mapa…</div>;
 
   const icon = (sonda) => ({
     path: window.google.maps.SymbolPath.CIRCLE,
@@ -71,7 +71,7 @@ function LoadedMap({ sondas, onSelect }) {
           key={s.idSonda}
           position={{ lat: s.latitud, lng: s.longitud }}
           icon={icon(s)}
-          title={s.idSonda}
+          title={s.idSonda + " · " + (ESTADOS[condicionSonda(s)] ?? s.estado)}
           onMouseOver={() => setHover(s.idSonda)}
           onMouseOut={() => setHover(null)}
           onClick={() => onSelect(s)}

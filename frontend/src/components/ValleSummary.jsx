@@ -9,7 +9,7 @@ const RANGOS = [
 
 const fmt = (n) => n == null ? 'Sin datos' : `${n.toFixed(2)} m`;
 
-export default function ValleSummary({ revision = 0 }) {
+export default function ValleSummary({ revision = 0, fuente = 'Fuente sin confirmar' }) {
   const [periodo, setPeriodo] = useState('mes');
   const [resumen, setResumen] = useState(null);
   const [error, setError] = useState('');
@@ -31,7 +31,7 @@ export default function ValleSummary({ revision = 0 }) {
       <div className="valle-summary-head">
         <div>
           <h2>Resumen del Valle del Yaqui</h2>
-          <p>Promedios descriptivos de las sondas activas, con datos de prueba.</p>
+          <p>Promedios descriptivos de las sondas activas · {fuente}.</p>
         </div>
         <div className="range-group" role="group" aria-label="Periodo del resumen">
           {RANGOS.map((r) => (
