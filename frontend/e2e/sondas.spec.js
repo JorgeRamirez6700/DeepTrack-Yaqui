@@ -318,7 +318,8 @@ test('QA 0.22: fuente confirmada, guardado protegido, calendario y navegación m
   await expect(mes).toHaveValue('11');
   await anio.selectOption('2026');
   await expect(mes).toHaveValue('1');
-  await expect(mes.locator('option[value="2"]')).toBeDisabled();
+  await expect(mes.locator('option[value="2"]')).toHaveAttribute('disabled', '');
+  await expect(mes.locator('option[value="1"]')).not.toHaveAttribute('disabled', '');
 
   await page.setViewportSize({width:390,height:844});
   const menu=page.getByRole('button',{name:'Abrir navegación'});
