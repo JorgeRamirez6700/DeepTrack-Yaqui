@@ -93,7 +93,7 @@ export default function ValleReports({ mode = 'all', revision = 0, laboratorio =
           <div><h2>Evolución mensual del Valle del Yaqui</h2>
             <p>Media entre los promedios de las sondas activas con lecturas.</p></div>
           <label>Visualizar{' '}
-            <select value={meses} onChange={e => setMeses(Number(e.target.value))}>
+            <select aria-label="Periodo de evolución" value={meses} onChange={e => setMeses(Number(e.target.value))}>
               <option value={6}>6 meses</option><option value={12}>12 meses</option>
               <option value={24}>24 meses</option>
             </select>
@@ -125,7 +125,7 @@ export default function ValleReports({ mode = 'all', revision = 0, laboratorio =
             <p>Resumen descriptivo · {laboratorio ? 'Datos sintéticos de laboratorio' : 'Fuente de datos configurada'}</p></div>
           <div className="report-controls no-print">
             <label>Año{' '}
-              <select value={anio} onChange={e => {
+              <select aria-label="Año" value={anio} onChange={e => {
                 const year = Number(e.target.value);
                 setAnio(year);
                 if (year === now.getFullYear() && mes > now.getMonth() + 1)
@@ -133,7 +133,7 @@ export default function ValleReports({ mode = 'all', revision = 0, laboratorio =
               }}>{anios.map(a => <option key={a} value={a}>{a}</option>)}</select>
             </label>
             <label>Mes{' '}
-              <select value={mes} onChange={e => setMes(Number(e.target.value))}>
+              <select aria-label="Mes" value={mes} onChange={e => setMes(Number(e.target.value))}>
                 {MESES.map((m, i) => <option key={m} value={i + 1}
                   disabled={anio === now.getFullYear() && i > now.getMonth()}>{m}</option>)}
               </select>
