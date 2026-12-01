@@ -30,7 +30,7 @@ public class AuthService {
     @Transactional
     public Acceso login(LoginRequest req) {
         Usuario u = usuarioRepository.findByUsuarioLogin(req.usuario().trim()).orElse(null);
-        // Ejecutar trabajo criptográfico incluso si la cuenta no existe o está inactiva.
+        // Reduce diferencias de tiempo entre cuentas válidas e inválidas.
         String hash = u == null || !"ACTIVO".equals(u.getEstado()) ? hashFicticio : u.getPasswordHash();
         boolean coincide = passwordEncoder.matches(req.password(), hash);
         if (u == null || !"ACTIVO".equals(u.getEstado()) || !coincide) {

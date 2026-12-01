@@ -1,5 +1,4 @@
-// La API entrega LocalDateTime sin zona. Usamos UTC solo como escala de
-// calendario para conservar literalmente la hora registrada, no como zona del sensor.
+// UTC conserva la hora registrada sin asignar zona al sensor.
 export function tiempoRegistrado(iso) {
   if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(iso)) return NaN;
   return Date.parse(iso + 'Z');

@@ -5,8 +5,7 @@ import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 
-/** Bloquea perfiles no productivos apuntando accidentalmente a una BD externa
- * antes de construir el datasource/JPA o ejecutar las semillas. */
+// Impide conectar perfiles de pruebas a bases externas.
 @Configuration
 public class ProteccionOrigenConfig {
     @Bean

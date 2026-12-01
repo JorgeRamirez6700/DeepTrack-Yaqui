@@ -76,14 +76,14 @@ class SondaServiceTest {
     @Test
     void historicoAceptaRangoDia() {
         when(sondaRepository.findById("SN-3")).thenReturn(Optional.of(sonda("SN-3")));
-        when(lecturaRepository.findByIdSondaAndFechaHoraGreaterThanAndFechaHoraLessThanEqualOrderByFechaHoraAscIdLecturaAsc(eq("SN-3"), any(LocalDateTime.class), any(LocalDateTime.class)))
+        when(lecturaRepository.findByIdSondaAndFechaHoraGreaterThanAndFechaHoraLessThanEqualOrderByFechaHoraAscIdLecturaAsc(eq("SN-3"), any(LocalDateTime.class), any(LocalDateTime.class), any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(List.of());
 
         LocalDateTime antes = LocalDateTime.now().minusDays(1);
         assertTrue(service.historico("SN-3", "dia").isEmpty());
         LocalDateTime despues = LocalDateTime.now().minusDays(1);
         ArgumentCaptor<LocalDateTime> captor = ArgumentCaptor.forClass(LocalDateTime.class);
-        verify(lecturaRepository).findByIdSondaAndFechaHoraGreaterThanAndFechaHoraLessThanEqualOrderByFechaHoraAscIdLecturaAsc(eq("SN-3"), captor.capture(), any(LocalDateTime.class));
+        verify(lecturaRepository).findByIdSondaAndFechaHoraGreaterThanAndFechaHoraLessThanEqualOrderByFechaHoraAscIdLecturaAsc(eq("SN-3"), captor.capture(), any(LocalDateTime.class), any(org.springframework.data.domain.Pageable.class));
         assertFalse(captor.getValue().isBefore(antes));
         assertFalse(captor.getValue().isAfter(despues));
     }
@@ -91,14 +91,14 @@ class SondaServiceTest {
     @Test
     void historicoAceptaRangoSemana() {
         when(sondaRepository.findById("SN-3")).thenReturn(Optional.of(sonda("SN-3")));
-        when(lecturaRepository.findByIdSondaAndFechaHoraGreaterThanAndFechaHoraLessThanEqualOrderByFechaHoraAscIdLecturaAsc(eq("SN-3"), any(LocalDateTime.class), any(LocalDateTime.class)))
+        when(lecturaRepository.findByIdSondaAndFechaHoraGreaterThanAndFechaHoraLessThanEqualOrderByFechaHoraAscIdLecturaAsc(eq("SN-3"), any(LocalDateTime.class), any(LocalDateTime.class), any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(List.of());
 
         LocalDateTime antes = LocalDateTime.now().minusWeeks(1);
         assertTrue(service.historico("SN-3", "semana").isEmpty());
         LocalDateTime despues = LocalDateTime.now().minusWeeks(1);
         ArgumentCaptor<LocalDateTime> captor = ArgumentCaptor.forClass(LocalDateTime.class);
-        verify(lecturaRepository).findByIdSondaAndFechaHoraGreaterThanAndFechaHoraLessThanEqualOrderByFechaHoraAscIdLecturaAsc(eq("SN-3"), captor.capture(), any(LocalDateTime.class));
+        verify(lecturaRepository).findByIdSondaAndFechaHoraGreaterThanAndFechaHoraLessThanEqualOrderByFechaHoraAscIdLecturaAsc(eq("SN-3"), captor.capture(), any(LocalDateTime.class), any(org.springframework.data.domain.Pageable.class));
         assertFalse(captor.getValue().isBefore(antes));
         assertFalse(captor.getValue().isAfter(despues));
     }
@@ -140,7 +140,7 @@ class SondaServiceTest {
         Sonda s = sonda("SN-RET");
         s.setEstado("RETIRADA");
         when(sondaRepository.findById("SN-RET")).thenReturn(Optional.of(s));
-        when(lecturaRepository.findByIdSondaAndFechaHoraGreaterThanAndFechaHoraLessThanEqualOrderByFechaHoraAscIdLecturaAsc(eq("SN-RET"), any(LocalDateTime.class), any(LocalDateTime.class)))
+        when(lecturaRepository.findByIdSondaAndFechaHoraGreaterThanAndFechaHoraLessThanEqualOrderByFechaHoraAscIdLecturaAsc(eq("SN-RET"), any(LocalDateTime.class), any(LocalDateTime.class), any(org.springframework.data.domain.Pageable.class)))
             .thenReturn(List.of(new Lectura("SN-RET", 13.5, LocalDateTime.now().minusDays(1))));
         assertEquals(1, service.historico("SN-RET", "mes").size());
     }
@@ -226,5 +226,29 @@ class SondaServiceTest {
         verify(lecturaRepository).findUltimasPorSonda(any());
         org.mockito.Mockito.verify(lecturaRepository, org.mockito.Mockito.never())
             .findFirstByIdSondaOrderByFechaHoraDescIdLecturaDesc(any());
+    }
+    @Test
+    void limitaHistoricoSinTruncarlo() {
+        when(sondaRepository.findById("SN-3")).thenReturn(Optional.of(sonda("SN-3")));
+        var registro = new Lectura("SN-3", 10.0, LocalDateTime.now().minusHours(1));
+        when(lecturaRepository.findByIdSondaAndFechaHoraGreaterThanAndFechaHoraLessThanEqualOrderByFechaHoraAscIdLecturaAsc(
+            eq("SN-3"), any(), any(), eq(org.springframework.data.domain.PageRequest.of(0, SondaService.MAX_HISTORICO + 1))))
+            .thenReturn(java.util.Collections.nCopies(SondaService.MAX_HISTORICO, registro),
+                java.util.Collections.nCopies(SondaService.MAX_HISTORICO + 1, registro));
+        assertEquals(SondaService.MAX_HISTORICO, service.historico("SN-3", "dia").size());
+        assertEquals(422, assertThrows(ApiException.class, () -> service.historico("SN-3", "dia")).getStatus().value());
+    }
+
+    @Test
+    void intervaloExcesivoYLecturaNoFinita() {
+        when(sondaRepository.findById("SN-3")).thenReturn(Optional.of(sonda("SN-3")));
+        var fecha = LocalDateTime.now().minusHours(1);
+        var dia = fecha.toLocalDate();
+        var registro = new Lectura("SN-3", Double.NaN, fecha);
+        when(lecturaRepository.findIntervalo(eq(List.of("SN-3")), any(), any(), any(),
+            eq(org.springframework.data.domain.PageRequest.of(0, SondaService.MAX_HISTORICO + 1))))
+            .thenReturn(List.of(registro), java.util.Collections.nCopies(SondaService.MAX_HISTORICO + 1, registro));
+        assertNull(service.historicoIntervalo("SN-3", dia, dia).get(0).profundidadM());
+        assertEquals(422, assertThrows(ApiException.class, () -> service.historicoIntervalo("SN-3", dia, dia)).getStatus().value());
     }
 }

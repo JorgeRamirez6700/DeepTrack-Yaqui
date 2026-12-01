@@ -33,7 +33,7 @@ function grafica(doc, r) {
     if (!Number.isFinite(p.profundidadM)) { anterior = null; continue; }
     const punto = [px(p.tiempo), py(p.profundidadM)];
     if (anterior) doc.line(...anterior, ...punto);
-    // Mantiene visibles las mediciones aisladas, sin enlazar huecos.
+    // Dibuja puntos sin unir huecos.
     doc.circle(...punto, .45, 'F');
     anterior = punto;
   }

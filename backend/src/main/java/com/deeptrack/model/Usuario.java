@@ -23,7 +23,7 @@ public class Usuario {
     @Column(name = "usuario_login", nullable = false, unique = true, length = 60)
     private String usuarioLogin;
 
-    /** Hash BCrypt. Nunca se guarda ni se devuelve la contraseña en texto plano (RNF-02). */
+    // Hash Argon2id o BCrypt legado; nunca texto plano.
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 

@@ -29,7 +29,7 @@ public class UsuarioService {
         return usuarioRepository.findAll().stream().map(this::toDto).toList();
     }
 
-    /** HU-13 / RF-07: alta de usuario (la contraseña se guarda con hash BCrypt). */
+    // HU-13: alta de usuario con hash seguro.
     @Transactional
     public UsuarioDTO crear(UsuarioRequest req) {
         String login = req.usuarioLogin().trim();

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-// Trap focus even when controls are temporarily disabled, and restore the trigger.
+// Confina y restaura el foco del diálogo.
 export function useDialog(ref, onClose, enabled = true) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;

@@ -2,6 +2,7 @@ package com.deeptrack.repository;
 
 import com.deeptrack.model.Lectura;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -12,8 +13,7 @@ import java.util.Optional;
 
 public interface LecturaRepository extends JpaRepository<Lectura, Long> {
 
-    /** Una sola consulta para obtener la última lectura de cada sonda.
-     * Desempata por ID si coinciden fecha y hora; evita N+1 en el tablero. */
+    // Última lectura por sonda, con desempate por ID.
     @Query("""
         select l from Lectura l
         where l.idSonda in :ids and not exists (
@@ -29,7 +29,7 @@ public interface LecturaRepository extends JpaRepository<Lectura, Long> {
 
     /** Serie histórica hasta el instante de consulta, con orden estable en fechas empatadas. */
     List<Lectura> findByIdSondaAndFechaHoraGreaterThanAndFechaHoraLessThanEqualOrderByFechaHoraAscIdLecturaAsc(
-            String idSonda, LocalDateTime desde, LocalDateTime hasta);
+            String idSonda, LocalDateTime desde, LocalDateTime hasta, Pageable limite);
 
     /** Intervalo calendario inclusivo por día, limitado al instante de consulta. */
     @Query("""
@@ -39,14 +39,13 @@ public interface LecturaRepository extends JpaRepository<Lectura, Long> {
         """)
     List<Lectura> findIntervalo(@Param("ids") Collection<String> ids,
             @Param("desde") LocalDateTime desde, @Param("fin") LocalDateTime fin,
-            @Param("ahora") LocalDateTime ahora);
+            @Param("ahora") LocalDateTime ahora, Pageable limite);
 
     /** Lecturas de un periodo para consolidar estadísticas entre sondas. */
     List<Lectura> findByFechaHoraGreaterThanEqualAndFechaHoraLessThanOrderByFechaHoraAsc(
             LocalDateTime inicio, LocalDateTime fin);
 
-    // HQL portable entre H2 y SQL Server. Los límites excluyen NaN/infinito en H2;
-    // SQL Server FLOAT no admite esos valores. No se impone un rango hidrológico.
+    // Agregados finitos y acotados al periodo, sin imponer un rango hidrológico.
     String FILTRO_AGREGADO = """
         from Lectura l where l.idSonda in :ids
         and l.fechaHora >= :desde and l.fechaHora < :fin and l.fechaHora <= :ahora

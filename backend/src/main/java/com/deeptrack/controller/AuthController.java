@@ -22,12 +22,12 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 
-import java.security.Principal;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(AuthController.class);
     private final AuthService authService;
 
     private final AuditoriaService auditoria;
@@ -98,14 +98,16 @@ public class AuthController {
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(HttpServletRequest request, Authentication authentication) {
-        // Si la bitácora no está disponible, el cierre local todavía debe ocurrir.
+        // El cierre no depende de la disponibilidad de la bitácora.
         try {
             if (authentication != null && authentication.getPrincipal() instanceof LoginResponse p)
                 auditoria.acceso(p.usuario(), "LOGOUT", "", "Cierre de sesión");
+        } catch (org.springframework.dao.DataAccessException | org.springframework.transaction.TransactionException ex) {
+            LOG.warn("No se pudo registrar el cierre de sesión en la bitácora");
         } finally {
-        HttpSession session = request.getSession(false);
-        if (session != null) session.invalidate();
-        SecurityContextHolder.clearContext();
+            HttpSession session = request.getSession(false);
+            if (session != null) session.invalidate();
+            SecurityContextHolder.clearContext();
         }
     }
 }

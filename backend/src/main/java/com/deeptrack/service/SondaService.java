@@ -10,6 +10,8 @@ import com.deeptrack.model.Sonda;
 import com.deeptrack.repository.LecturaRepository;
 import com.deeptrack.repository.SondaRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +23,9 @@ import java.util.stream.Collectors;
 
 @Service
 public class SondaService {
+
+    static final int MAX_HISTORICO = 20_000;
+    private static final PageRequest LIMITE_HISTORICO = PageRequest.of(0, MAX_HISTORICO + 1);
 
     private final SondaRepository sondaRepository;
     private final LecturaRepository lecturaRepository;
@@ -100,10 +105,7 @@ public class SondaService {
         return toDto(sonda);
     }
 
-    /**
-     * HU-12: retiro lógico. Se conserva el ID y el historial de lecturas para consulta.
-     * El endpoint DELETE mantiene la compatibilidad REST, pero jamás borra datos.
-     */
+    // HU-12: retiro lógico sin borrar el historial.
     @Transactional
     public void eliminar(String idSonda) {
         modo.exigirEscritura();
@@ -130,9 +132,7 @@ public class SondaService {
             case "anio" -> ahora.minusYears(1);
             default -> throw ApiException.badRequest("Rango inválido. Usa: dia, semana, mes, 6meses o anio");
         };
-        return lecturaRepository.findByIdSondaAndFechaHoraGreaterThanAndFechaHoraLessThanEqualOrderByFechaHoraAscIdLecturaAsc(idSonda, desde, ahora).stream()
-                .map(l -> new LecturaPuntoDTO(l.getFechaHora(), l.getProfundidadM()))
-                .toList();
+        return puntosAcotados(lecturaRepository.findByIdSondaAndFechaHoraGreaterThanAndFechaHoraLessThanEqualOrderByFechaHoraAscIdLecturaAsc(idSonda, desde, ahora, LIMITE_HISTORICO));
     }
 
     /** Fechas calendario inclusivas; no incluye registros futuros. */
@@ -140,11 +140,16 @@ public class SondaService {
     public List<LecturaPuntoDTO> historicoIntervalo(String idSonda, LocalDate desde, LocalDate hasta) {
         var intervalo = IntervaloAnalisis.validar(desde, hasta, LocalDateTime.now());
         buscar(idSonda);
-        return lecturaRepository.findIntervalo(List.of(idSonda), intervalo.inicio(), intervalo.fin(), intervalo.ahora())
-                .stream().map(l -> new LecturaPuntoDTO(l.getFechaHora(), l.getProfundidadM())).toList();
+        return puntosAcotados(lecturaRepository.findIntervalo(List.of(idSonda), intervalo.inicio(), intervalo.fin(), intervalo.ahora(), LIMITE_HISTORICO));
     }
 
-    // ---------- helpers ----------
+    // Rechaza series excesivas sin truncar silenciosamente el reporte.
+    private List<LecturaPuntoDTO> puntosAcotados(List<Lectura> datos) {
+        if (datos.size() > MAX_HISTORICO)
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "El periodo supera 20,000 lecturas. Selecciona un intervalo más corto.");
+        return datos.stream().map(l -> new LecturaPuntoDTO(l.getFechaHora(),
+            l.getProfundidadM() != null && Double.isFinite(l.getProfundidadM()) ? l.getProfundidadM() : null)).toList();
+    }
 
     private Sonda buscar(String idSonda) {
         return sondaRepository.findById(idSonda)
@@ -155,8 +160,7 @@ public class SondaService {
         sonda.setCuadrante(req.cuadrante().trim());
         sonda.setLatitud(req.latitud());
         sonda.setLongitud(req.longitud());
-        // Una nueva sonda ya tiene ACTIVA por defecto en la entidad.
-        // Si se omite el estado al editar, se conserva el actual.
+        // Conserva el estado si se omite.
         if (req.estado() != null) sonda.setEstado(req.estado());
     }
 
@@ -186,7 +190,7 @@ public class SondaService {
     }
 
     private SondaDTO toDto(Sonda s, Lectura ultima, LocalDateTime ahora) {
-        Double actual = ultima == null ? null : ultima.getProfundidadM();
+        Double actual = ultima == null || ultima.getProfundidadM() == null || !Double.isFinite(ultima.getProfundidadM()) ? null : ultima.getProfundidadM();
         LocalDateTime fecha = ultima == null ? null : ultima.getFechaHora();
         boolean evaluada = alertaHabilitada && "ACTIVA".equals(s.getEstado()) && actual != null
                 && Double.isFinite(actual) && fecha != null && !fecha.isAfter(ahora);

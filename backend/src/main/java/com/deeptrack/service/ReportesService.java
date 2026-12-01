@@ -17,10 +17,7 @@ import java.time.YearMonth;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * Estadística descriptiva: una media por sonda y luego una media de esas medias.
- * No representa una estimación espacial del nivel del acuífero.
- */
+// Consolida medias por sonda, no estimaciones espaciales.
 @Service
 public class ReportesService {
     private final SondaRepository sondas;

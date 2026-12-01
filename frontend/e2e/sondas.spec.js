@@ -192,8 +192,7 @@ test('sonda sin mediciones y filtro de vigencia independiente', async ({ page })
   await expect(page.getByRole('region', { name: 'Indicadores del periodo' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
 
-  // Respuesta controlada para el caso de vigencia atrasada; la regla de fecha
-  // se prueba aparte en Java con reloj fijo y en el listado H2.
+  // Simula una lectura atrasada.
   const sondas = await (await page.request.get('/api/sondas')).json();
   const anterior = 'SN-YQ-012';
   const respuesta = sondas.map(s => s.idSonda === anterior
@@ -342,4 +341,15 @@ test('QA 0.22: fuente confirmada, guardado protegido, calendario y navegación m
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.getByRole('button',{name:/Activar modo/}).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme',/light|dark/);
+});
+
+test('histórico demasiado grande no permite exportar datos parciales', async ({page}) => {
+  await login(page);
+  await abrirMapa(page);
+  await page.route('**/api/sondas/SN-YQ-012/historico?*',route=>route.fulfill({status:422,json:{message:'El periodo supera 20,000 lecturas. Selecciona un intervalo más corto.'}}));
+  await fila(page,'SN-YQ-012').getByRole('button',{name:'Ver tendencia'}).click();
+  const modal=page.getByRole('dialog');
+  await expect(modal.getByText('El periodo supera 20,000 lecturas. Selecciona un intervalo más corto.')).toBeVisible();
+  await expect(modal.getByRole('button',{name:'Exportar Excel'})).toBeDisabled();
+  await expect(modal.getByRole('button',{name:'Exportar PDF'})).toBeDisabled();
 });

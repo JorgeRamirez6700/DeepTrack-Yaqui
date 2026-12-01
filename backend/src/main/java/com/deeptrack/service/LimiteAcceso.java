@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Locale;
 import java.util.concurrent.Semaphore;
 
-/** Presupuesto acotado por cuenta y origen, más concurrencia criptográfica. Una instancia JVM. */
+// Limita intentos y verificaciones concurrentes en una JVM.
 @Component
 public class LimiteAcceso {
     private static final long VENTANA=900;

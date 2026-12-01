@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 @Configuration
 @Profile("prod")
 public class ProduccionConfig {
-    // Contrato deliberadamente estricto: host DNS, puerto, base de aplicación, TLS verificado.
+    // Exige base separada y TLS verificado.
     private static final Pattern URL = Pattern.compile(
         "jdbc:sqlserver://[a-zA-Z0-9.-]+:[0-9]{1,5};databaseName=([a-zA-Z0-9_]{1,128});encrypt=true;trustServerCertificate=false;?",
         Pattern.CASE_INSENSITIVE);
@@ -57,7 +57,7 @@ public class ProduccionConfig {
         return args -> {
             JdbcTemplate jdbc=new JdbcTemplate(ds);
             jdbc.setQueryTimeout(5);
-            // No escribir ni siquiera para probar permisos: inspección de permisos efectivos.
+            // Comprueba permisos efectivos sin escribir datos.
             for (String objeto : new String[]{"dbo.sonda","dbo.lectura"}) {
                 Integer vista=jdbc.queryForObject("select count(*) from sys.views where object_id=object_id(?)",Integer.class,objeto);
                 if (!Integer.valueOf(1).equals(vista) || !permiso(jdbc,objeto,"SELECT"))

@@ -15,16 +15,21 @@ import java.io.IOException;
 import java.time.Instant;
 import java.time.Duration;
 
-/**
- * Revoca las sesiones existentes cuando se desactiva un usuario o cambia su rol.
- * No se registra como filtro Servlet global: solo se agrega a Spring Security.
- */
+// Revoca sesiones ante cambios de cuenta o caducidad.
 public class SessionAccountValidationFilter extends OncePerRequestFilter {
 
     private final UsuarioRepository usuarios;
 
     public SessionAccountValidationFilter(UsuarioRepository usuarios) {
         this.usuarios = usuarios;
+    }
+
+    // CSRF y logout deben funcionar aun si la base no está disponible.
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String ruta = request.getRequestURI().substring(request.getContextPath().length());
+        return ("GET".equals(request.getMethod()) && "/api/auth/csrf".equals(ruta))
+            || ("POST".equals(request.getMethod()) && "/api/auth/logout".equals(ruta));
     }
 
     @Override

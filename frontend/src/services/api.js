@@ -1,11 +1,11 @@
-// Cliente REST centralizado. El navegador conserva la sesión mediante cookie HttpOnly.
+// Cliente REST con sesión HttpOnly.
 const BASE = import.meta.env.VITE_API_URL || '';
 
 async function request(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
   const headers = { 'Content-Type': 'application/json', ...options.headers };
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
-    // Spring Security exige un token CSRF incluso al iniciar sesión.
+    // Obtiene CSRF antes de modificar datos.
     const csrfRes = await fetch(`${BASE}/api/auth/csrf`, { credentials: 'include' });
     if (!csrfRes.ok) {
       if (csrfRes.status === 401) window.dispatchEvent(new Event('deeptrack:session-expired'));
