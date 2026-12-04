@@ -9,9 +9,31 @@ class ProduccionConfigTest {
         String base="jdbc:sqlserver://sql.institucion.example:1433;databaseName=DeepTrack_App;encrypt=true;trustServerCertificate=false";
         assertDoesNotThrow(()->ProduccionConfig.validarUrl(base));
         for(String url:new String[]{base.replace("false","true"),base.replace("encrypt=true","encrypt=false"),
-            base.replace("DeepTrack_App","BD_Pozos_Yaqui"),base+";trustServerCertificate=true",base+";password=secreto",
+            base.replace("DeepTrack_App","BD_Pozos_Yaqui"),base.replace("DeepTrack_App","DeepTrack_Application"),
+            base.replace("1433","0"),base.replace("1433","65536"),base+";trustServerCertificate=true",base+";password=secreto",
             "jdbc:h2:mem:test"})
             assertThrows(IllegalStateException.class,()->ProduccionConfig.validarUrl(url));
+    }
+    @Test void permisosDeAplicacionSeVerificanSinEscritura() {
+        var jdbc = org.mockito.Mockito.mock(org.springframework.jdbc.core.JdbcTemplate.class);
+        org.mockito.Mockito.when(jdbc.queryForObject(org.mockito.ArgumentMatchers.eq("select count(*) from sys.views where object_id=object_id(?)"),
+            org.mockito.ArgumentMatchers.eq(Integer.class),org.mockito.ArgumentMatchers.anyString())).thenReturn(1);
+        for(String sql:new String[]{"select IS_SRVROLEMEMBER(?)","select IS_ROLEMEMBER(?)"})
+            org.mockito.Mockito.when(jdbc.queryForObject(org.mockito.ArgumentMatchers.eq(sql),
+                org.mockito.ArgumentMatchers.eq(Integer.class),org.mockito.ArgumentMatchers.anyString())).thenReturn(0);
+        String sql="select HAS_PERMS_BY_NAME(?, 'OBJECT', ?)";
+        org.mockito.Mockito.when(jdbc.queryForObject(org.mockito.ArgumentMatchers.eq(sql),org.mockito.ArgumentMatchers.eq(Integer.class),
+            org.mockito.ArgumentMatchers.anyString(),org.mockito.ArgumentMatchers.anyString())).thenAnswer(inv -> {
+                String objeto=inv.getArgument(2), p=inv.getArgument(3);
+                return "SELECT".equals(p) || ("INSERT".equals(p) && ("dbo.usuario".equals(objeto)||"dbo.evento_auditoria".equals(objeto)))
+                    || ("UPDATE".equals(p)&&"dbo.usuario".equals(objeto)) ? 1 : 0;
+            });
+        assertDoesNotThrow(()->ProduccionConfig.verificarPermisos(jdbc));
+        org.mockito.Mockito.when(jdbc.queryForObject(sql,Integer.class,"dbo.evento_auditoria","DELETE")).thenReturn(1);
+        assertThrows(IllegalStateException.class,()->ProduccionConfig.verificarPermisos(jdbc));
+        org.mockito.Mockito.when(jdbc.queryForObject(sql,Integer.class,"dbo.evento_auditoria","DELETE")).thenReturn(0);
+        org.mockito.Mockito.when(jdbc.queryForObject(sql,Integer.class,"dbo.usuario","UPDATE")).thenReturn(null);
+        assertThrows(IllegalStateException.class,()->ProduccionConfig.verificarPermisos(jdbc));
     }
     @Test void prodNoHabilitaEscrituraAunqueSeIntente() {
         var env=new MockEnvironment().withProperty("deeptrack.telemetria.escritura","true");

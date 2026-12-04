@@ -15,6 +15,19 @@ BEGIN TRY
         OR ISNULL(HAS_PERMS_BY_NAME('dbo.sonda','OBJECT','CONTROL'),-1)<>0
         OR ISNULL(HAS_PERMS_BY_NAME('dbo.lectura','OBJECT','CONTROL'),-1)<>0
         THROW 51008,'Permisos incorrectos en vistas',1;
+    IF ISNULL(HAS_PERMS_BY_NAME('dbo.usuario','OBJECT','SELECT'),-1)<>1
+        OR ISNULL(HAS_PERMS_BY_NAME('dbo.usuario','OBJECT','INSERT'),-1)<>1
+        OR ISNULL(HAS_PERMS_BY_NAME('dbo.usuario','OBJECT','UPDATE'),-1)<>1
+        OR ISNULL(HAS_PERMS_BY_NAME('dbo.usuario','OBJECT','DELETE'),-1)<>0
+        OR ISNULL(HAS_PERMS_BY_NAME('dbo.usuario','OBJECT','ALTER'),-1)<>0
+        OR ISNULL(HAS_PERMS_BY_NAME('dbo.usuario','OBJECT','CONTROL'),-1)<>0
+        OR ISNULL(HAS_PERMS_BY_NAME('dbo.evento_auditoria','OBJECT','SELECT'),-1)<>1
+        OR ISNULL(HAS_PERMS_BY_NAME('dbo.evento_auditoria','OBJECT','INSERT'),-1)<>1
+        OR ISNULL(HAS_PERMS_BY_NAME('dbo.evento_auditoria','OBJECT','UPDATE'),-1)<>0
+        OR ISNULL(HAS_PERMS_BY_NAME('dbo.evento_auditoria','OBJECT','DELETE'),-1)<>0
+        OR ISNULL(HAS_PERMS_BY_NAME('dbo.evento_auditoria','OBJECT','ALTER'),-1)<>0
+        OR ISNULL(HAS_PERMS_BY_NAME('dbo.evento_auditoria','OBJECT','CONTROL'),-1)<>0
+        THROW 51010,'Permisos incorrectos en tablas de aplicacion',1;
     SELECT estado,COUNT_BIG(*) AS sondas FROM dbo.sonda GROUP BY estado;
     SELECT COUNT_BIG(*) AS lecturas FROM dbo.lectura;
     DECLARE @dia date=(SELECT CONVERT(date,MAX(fecha_hora)) FROM dbo.lectura WHERE id_sonda='LAB-QA-A');
