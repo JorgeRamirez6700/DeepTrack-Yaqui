@@ -66,6 +66,9 @@ class SecurityIntegrationTest {
         mvc.perform(get("/api/sondas").session(session)).andExpect(status().isOk());
         mvc.perform(get("/api/usuarios").session(session)).andExpect(status().isForbidden());
         mvc.perform(get("/api/auditoria").session(session)).andExpect(status().isForbidden());
+        mvc.perform(post("/logout").session(session).header("X-CSRF-TOKEN", token))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isOk());
         mvc.perform(post("/api/auth/logout").session(session).header("X-CSRF-TOKEN", token))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/sondas")).andExpect(status().isUnauthorized());
@@ -226,6 +229,42 @@ class SecurityIntegrationTest {
         mvc.perform(get("/api/auditoria").session(nueva)).andExpect(status().isForbidden());
         mvc.perform(delete("/api/sondas/SN-YQ-012").session(nueva).header("X-CSRF-TOKEN",nuevoToken(nueva))).andExpect(status().isForbidden());
     }
+    @Test
+    void matrizDePermisosYAdministracionDeCuentas() throws Exception {
+        for (String rol : java.util.List.of("ANALISTA", "DIRECTOR", "CONSULTA")) {
+            Usuario cuenta = new Usuario();
+            cuenta.setUsuarioLogin("qa-matriz-" + rol); cuenta.setNombreCompleto("QA " + rol);
+            cuenta.setRol(rol);
+            cuenta.setPasswordHash(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().encode("qa-matriz-clave"));
+            usuarios.saveAndFlush(cuenta);
+            var sesion = loginQA(cuenta.getUsuarioLogin(), "qa-matriz-clave");
+            mvc.perform(get("/api/sondas").session(sesion)).andExpect(status().isOk());
+            mvc.perform(get("/api/usuarios").session(sesion)).andExpect(status().isForbidden());
+            mvc.perform(get("/api/auditoria").session(sesion)).andExpect(status().isForbidden());
+            mvc.perform(get("/api/salud/lista").session(sesion)).andExpect(status().isForbidden());
+            mvc.perform(put("/api/usuarios/" + cuenta.getIdUsuario()).session(sesion)
+                .header("X-CSRF-TOKEN", nuevoToken(sesion)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nombreCompleto\":\"QA\",\"rol\":\"ADMINISTRADOR\",\"estado\":\"ACTIVO\"}"))
+                .andExpect(status().isForbidden());
+        }
+        var admin = loginQA("admin", "admin123");
+        var token = nuevoToken(admin);
+        var alta = mvc.perform(post("/api/usuarios").session(admin).header("X-CSRF-TOKEN", token)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"nombreCompleto\":\"QA Alta\",\"usuarioLogin\":\"qa-matriz-alta\",\"password\":\"frase de seguridad QA\",\"rol\":\"CONSULTA\"}"))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.passwordHash").doesNotExist()).andReturn();
+        long id = json.readTree(alta.getResponse().getContentAsString()).get("idUsuario").asLong();
+        mvc.perform(put("/api/usuarios/" + id).session(admin).header("X-CSRF-TOKEN", token)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"nombreCompleto\":\"QA Alta\",\"rol\":\"CONSULTA\",\"estado\":\"INACTIVO\"}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("INACTIVO"));
+        long propio = usuarios.findByUsuarioLogin("admin").orElseThrow().getIdUsuario();
+        mvc.perform(put("/api/usuarios/" + propio).session(admin).header("X-CSRF-TOKEN", token)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"nombreCompleto\":\"Admin\",\"rol\":\"CONSULTA\",\"estado\":\"ACTIVO\"}"))
+            .andExpect(status().isConflict());
+    }
+
     private MockHttpSession loginQA(String usuario,String password) throws Exception {
         var r=mvc.perform(get("/api/auth/csrf")).andExpect(status().isOk()).andReturn();
         var session=(MockHttpSession)r.getRequest().getSession(false);

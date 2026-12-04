@@ -15,10 +15,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Datos de ejemplo SOLO para el perfil "dev" (H2 persistente).
- * No se ejecuta con el perfil "prod", así que jamás escribe en la BD de TI.
- */
+// Semillas ficticias exclusivas de dev/H2.
 @Component
 @Profile("dev & !prod")
 public class DevDataSeeder implements CommandLineRunner {
@@ -42,8 +39,7 @@ public class DevDataSeeder implements CommandLineRunner {
             usuarioRepository.save(usuario("Administrador de Pruebas", "admin", "admin123", "ADMINISTRADOR"));
             usuarioRepository.save(usuario("Analista de Pruebas", "analista", "analista123", "ANALISTA"));
         }
-        // No recrear ni sobrescribir sondas editadas por el usuario al reiniciar.
-        // Solo se generan datos de muestra cuando la tabla de sondas está vacía.
+        // Siembra solo cuando no hay sondas.
         if (sondaRepository.count() == 0) {
             //            id          cuadr lat     lng        profundidad base (m)
             crearSonda("SN-YQ-012", "A1", 27.42, -109.93, 9.8);
@@ -64,12 +60,7 @@ public class DevDataSeeder implements CommandLineRunner {
         return u;
     }
 
-    /**
-     * Crea una sonda y datos FICTICIOS para probar escalas diarias, semanales,
-     * mensuales y anuales: un registro por día durante 365 días y, durante el
-     * último día, registros cada 4 horas. Nunca representa telemetría real.
-     * Se ejecuta únicamente en la primera inicialización de una BD vacía.
-     */
+    // Genera un año de telemetría ficticia y muestras recientes cada cuatro horas.
     private void crearSonda(String id, String cuadrante, double lat, double lng, double profundidadActual) {
         Sonda s = new Sonda();
         s.setIdSonda(id);
@@ -82,7 +73,7 @@ public class DevDataSeeder implements CommandLineRunner {
         List<Lectura> lecturas = new ArrayList<>();
         LocalDateTime ahora = LocalDateTime.now();
         for (int dia = 365; dia >= 1; dia--) {
-            // Fórmula determinista: permite ver tendencias sin cambios aleatorios.
+            // Genera una tendencia reproducible.
             double prof = profundidadActual + Math.sin(dia * 0.09) * 1.3 - dia * 0.003;
             prof = Math.round(Math.max(prof, 0.5) * 100.0) / 100.0;
             lecturas.add(new Lectura(id, prof, ahora.minusDays(dia)));

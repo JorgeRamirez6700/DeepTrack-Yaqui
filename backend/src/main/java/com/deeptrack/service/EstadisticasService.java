@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** Estadísticas descriptivas agregadas, sin confundir promedios con una medición hidrológica regional. */
+// Agrega estadísticas descriptivas por sonda.
 @Service
 public class EstadisticasService {
     private final SondaRepository sondas;

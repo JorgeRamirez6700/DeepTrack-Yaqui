@@ -80,4 +80,19 @@ class CargaLecturasIntegrationTest {
         assertEquals(2,datos.get(0).cantidad());
         assertEquals(-1.0,datos.get(0).promedio());
     }
+    @Test void ambosHistoricosLimitanLaConsultaSinDevolverReporteParcial() {
+        var fecha = LocalDate.now().minusDays(1).atStartOfDay();
+        jdbc.update("insert into sonda(id_sonda,cuadrante,latitud,longitud,estado) values ('LAB-LIMITE','QA',27.3,-109.9,'ACTIVA')");
+        jdbc.update("""
+            insert into lectura(id_sonda,profundidad_m,fecha_hora)
+            select 'LAB-LIMITE',12.5,cast(? as timestamp) from system_range(1,20001)
+            """,fecha);
+        var dos = lecturas.findIntervalo(List.of("LAB-LIMITE"),fecha,fecha.plusDays(1),LocalDateTime.now(),
+            org.springframework.data.domain.PageRequest.of(0,2));
+        assertEquals(2,dos.size());
+        assertEquals(422,assertThrows(com.deeptrack.exception.ApiException.class,
+            ()->sondas.historico("LAB-LIMITE","mes")).getStatus().value());
+        assertEquals(422,assertThrows(com.deeptrack.exception.ApiException.class,
+            ()->sondas.historicoIntervalo("LAB-LIMITE",fecha.toLocalDate(),fecha.toLocalDate())).getStatus().value());
+    }
 }

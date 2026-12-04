@@ -18,6 +18,10 @@ spring:
 
 # Umbral de demostración; no indica conectividad física de la sonda.
 deeptrack:
+  alerta:
+    inferior-metros: "${DEEPTRACK_ALERTA_INFERIOR:}"
+    umbral-metros: "${DEEPTRACK_ALERTA_SUPERIOR:20}"
+    margen-metros: ${DEEPTRACK_ALERTA_MARGEN:2}
   telemetria:
     escritura: true
   monitoreo:

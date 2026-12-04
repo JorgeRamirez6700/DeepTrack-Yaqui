@@ -40,7 +40,7 @@ public class AnalisisService {
         Map<String, AgregadoLectura> total = AgregacionLecturas.consultar(lecturas, requeridas,
             intervalo.inicio(), intervalo.fin(), intervalo.ahora(), AgregacionLecturas.Grupo.SONDA)
             .stream().collect(Collectors.toMap(AgregadoLectura::idSonda, x -> x));
-        // Solo se agrupan por día las sondas realmente seleccionadas (máximo cinco).
+        // Agrupa por día las sondas seleccionadas.
         Map<String, Map<LocalDate, AgregadoLectura>> diario = AgregacionLecturas.consultar(lecturas, seleccion,
             intervalo.inicio(), intervalo.fin(), intervalo.ahora(), AgregacionLecturas.Grupo.DIA)
             .stream().collect(Collectors.groupingBy(AgregadoLectura::idSonda,

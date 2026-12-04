@@ -1,8 +1,8 @@
 import { condicionSonda } from '../utils/filtrarSondas.js';
 import { VIGENCIAS, etiquetaVigencia, fechaRegistrada } from '../utils/monitoreoSonda.js';
 
-const CLASES = { inactive: 'unknown', missing: 'unknown', unassessed: 'unknown', normal: 'ok', alert: 'alert' };
-const ETIQUETAS = { missing: 'SIN DATOS', unassessed: 'SIN EVALUAR', normal: 'NORMAL', alert: 'ALERTA' };
+const CLASES = { inactive: 'unknown', missing: 'unknown', unassessed: 'unknown', normal: 'ok', warning: 'warning', alert: 'alert' };
+const ETIQUETAS = { missing: 'SIN DATOS', unassessed: 'SIN EVALUAR', normal: 'NORMAL', warning: 'ADVERTENCIA', alert: 'ALERTA' };
 
 export default function SondaPanel({
   sondas, onNew, onEdit, onDelete, onTrend, canManage = false, retirando = false,
@@ -35,6 +35,7 @@ export default function SondaPanel({
             <option value="all">Todas</option>
             <option value="normal">Normal</option>
             <option value="alert">Alertas</option>
+            <option value="warning">Advertencias</option>
             <option value="missing">Sin datos</option>
             <option value="unassessed">Sin evaluar</option>
           </select>

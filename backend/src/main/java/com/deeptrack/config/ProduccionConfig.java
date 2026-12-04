@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 @Configuration
 @Profile("prod")
 public class ProduccionConfig {
-    // Contrato deliberadamente estricto: host DNS, puerto, base de aplicación, TLS verificado.
+    // Exige base separada y TLS verificado.
     private static final Pattern URL = Pattern.compile(
         "jdbc:sqlserver://[a-zA-Z0-9.-]+:[0-9]{1,5};databaseName=([a-zA-Z0-9_]{1,128});encrypt=true;trustServerCertificate=false;?",
         Pattern.CASE_INSENSITIVE);
@@ -23,6 +23,15 @@ public class ProduccionConfig {
         if (!m.matches() || !m.group(1).toLowerCase(Locale.ROOT).startsWith("deeptrack_app")
                 || m.group(1).equalsIgnoreCase("BD_Pozos_Yaqui"))
             throw new IllegalStateException("DB_URL debe apuntar a una base DeepTrack_App separada con TLS y certificado verificado");
+    }
+
+    static void validarProxy(Environment env) {
+        if (!"native".equals(env.getProperty("server.forward-headers-strategy"))
+                || !"127[.]0[.]0[.]1|::1|0:0:0:0:0:0:0:1".equals(env.getProperty("server.tomcat.remoteip.internal-proxies"))
+                || !"X-Forwarded-Proto".equalsIgnoreCase(env.getProperty("server.tomcat.remoteip.protocol-header"))
+                || !"X-Forwarded-For".equalsIgnoreCase(env.getProperty("server.tomcat.remoteip.remote-ip-header"))
+                || !env.getProperty("server.tomcat.remoteip.trusted-proxies", "").isBlank())
+            throw new IllegalStateException("Se requiere un proxy local confiable y cabeceras controladas");
     }
 
     @Bean(destroyMethod="close")
@@ -37,6 +46,7 @@ public class ProduccionConfig {
                 || !"127.0.0.1".equals(env.getProperty("server.address"))
                 || !env.getProperty("server.servlet.session.cookie.secure",Boolean.class,false))
             throw new IllegalStateException("Perfil prod no autorizado o configuración de seguridad incompatible");
+        validarProxy(env);
         String url=env.getRequiredProperty("spring.datasource.url");
         validarUrl(url);
         String usuario=env.getRequiredProperty("spring.datasource.username");
@@ -57,7 +67,7 @@ public class ProduccionConfig {
         return args -> {
             JdbcTemplate jdbc=new JdbcTemplate(ds);
             jdbc.setQueryTimeout(5);
-            // No escribir ni siquiera para probar permisos: inspección de permisos efectivos.
+            // Comprueba permisos efectivos sin escribir datos.
             for (String objeto : new String[]{"dbo.sonda","dbo.lectura"}) {
                 Integer vista=jdbc.queryForObject("select count(*) from sys.views where object_id=object_id(?)",Integer.class,objeto);
                 if (!Integer.valueOf(1).equals(vista) || !permiso(jdbc,objeto,"SELECT"))

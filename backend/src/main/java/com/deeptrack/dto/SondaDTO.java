@@ -13,5 +13,7 @@ public record SondaDTO(
         boolean enAlerta,
         LocalDateTime ultimaLecturaFechaHora,
         String vigenciaLectura,
-        boolean alertaEvaluada
+        boolean alertaEvaluada,
+        String nivelAlerta,
+        String motivoAlerta
 ) { }

@@ -22,7 +22,7 @@ server:
   forward-headers-strategy: native
   tomcat:
     remoteip:
-      internal-proxies: '127\\.0\\.0\\.1|::1|0:0:0:0:0:0:0:1'
+      internal-proxies: '127[.]0[.]0[.]1|::1|0:0:0:0:0:0:0:1'
       protocol-header: X-Forwarded-Proto
       remote-ip-header: X-Forwarded-For
   servlet:
@@ -39,6 +39,8 @@ deeptrack:
     allowed-origins: ""
   alerta:
     habilitada: ${DEEPTRACK_ALERTA_HABILITADA:false}
-    umbral-metros: ${DEEPTRACK_ALERTA_SUPERIOR:20}
+    umbral-metros: "${DEEPTRACK_ALERTA_SUPERIOR:}"
+    inferior-metros: "${DEEPTRACK_ALERTA_INFERIOR:}"
+    margen-metros: ${DEEPTRACK_ALERTA_MARGEN:0}
   monitoreo:
     vigencia-horas: ${DEEPTRACK_VIGENCIA_HORAS:0}

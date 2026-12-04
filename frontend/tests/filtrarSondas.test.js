@@ -74,3 +74,10 @@ test('sin criterio o fecha futura no se presenta una medición como normal', () 
   assert.equal(filtrarSondas([sinCriterio,futura],'','normal').length,0);
   assert.equal(filtrarSondas([sinCriterio,futura],'','unassessed').length,2);
 });
+
+test('advertencia conserva clasificación y vigencia independiente', () => {
+  const s = { ...sondas[0], nivelAlerta: 'ADVERTENCIA', alertaEvaluada: true, vigenciaLectura: 'ATRASADA' };
+  assert.equal(condicionSonda(s), 'warning');
+  assert.equal(filtrarSondas([s], '', 'warning', 'all', 'ATRASADA').length, 1);
+  assert.equal(filtrarSondas([s], '', 'normal').length, 0);
+});

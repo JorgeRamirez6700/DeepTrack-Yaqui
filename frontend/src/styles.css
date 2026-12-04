@@ -488,3 +488,9 @@ button:disabled { cursor:not-allowed; }
   .report-table tr { break-inside:avoid; }
   .report-table thead { display:table-header-group; }
 }
+
+.badge.warning { color: var(--text); background: #b9872933; border: 1px solid #b98729; }
+.alert-reason { display: block; color: var(--text-secondary); margin-top: 4px; }
+.alert-criteria-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+.alert-criteria-grid strong { display: block; }
+.alert-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }

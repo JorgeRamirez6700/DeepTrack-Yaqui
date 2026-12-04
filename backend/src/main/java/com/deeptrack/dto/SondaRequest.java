@@ -15,7 +15,6 @@ public record SondaRequest(
         @NotNull(message = "La longitud es obligatoria") @DecimalMin("-180.0") @DecimalMax("180.0") Double longitud,
         @Pattern(regexp = "ACTIVA|INACTIVA|MANTENIMIENTO|RETIRADA", message = "Estado inválido")
         String estado,
-        /** Opcional: si viene, se registra como nueva lectura. */
-        // Valor firmado respecto a la referencia de medición; negativo permitido.
+        // Lectura opcional y firmada.
         Double profundidadActual
 ) { }

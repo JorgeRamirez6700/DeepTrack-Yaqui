@@ -49,6 +49,8 @@ jobs:
         run: npm test
       - name: Compilar frontend
         run: npm run build
+      - name: Auditoria de dependencias npm
+        run: npm audit --audit-level=high
 
   e2e:
     name: Integracion navegador - Chromium / H2

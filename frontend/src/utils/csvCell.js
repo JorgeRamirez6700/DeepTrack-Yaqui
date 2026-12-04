@@ -1,5 +1,4 @@
-// Los números finitos son datos numéricos, no fórmulas.
-// Se mantiene la protección de texto controlado por usuarios (IDs, cuadrantes).
+// Conserva números y neutraliza fórmulas en texto.
 export function csvCell(value) {
   if (typeof value === 'number' && Number.isFinite(value)) return String(value);
   let text = value == null ? '' : String(value);

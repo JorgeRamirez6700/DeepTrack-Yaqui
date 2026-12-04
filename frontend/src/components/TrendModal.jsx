@@ -40,8 +40,8 @@ export default function TrendModal({ sonda, onClose, revision = 0, laboratorio =
       .then(d => {
         if (activo) setResultado({ id, rango, revision, intervalo, estado: 'ok', datos: prepararHistorico(d) });
       })
-      .catch(() => {
-        if (activo) setResultado({ id, rango, revision, intervalo, estado: 'error', datos: [] });
+      .catch(err => {
+        if (activo) setResultado({ id, rango, revision, intervalo, estado: 'error', datos: [], mensaje: err.status === 422 ? err.message : null });
       });
     return () => { activo = false; };
   }, [id, rango, revision, intervalo]);
@@ -124,7 +124,7 @@ export default function TrendModal({ sonda, onClose, revision = 0, laboratorio =
           {estado === 'cargando' && <div className="chart-empty" role="status">Cargando…</div>}
           {estado === 'error' && (
             <div className="chart-empty" role="alert">
-              Datos no disponibles temporalmente.<br />No se pudo obtener el histórico de la sonda.
+              {resultado.mensaje || 'Datos no disponibles temporalmente. No se pudo obtener el histórico de la sonda.'}
             </div>
           )}
           {estado === 'ok' && resumen.cantidad === 0 && (
