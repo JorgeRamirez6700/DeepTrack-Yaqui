@@ -1,6 +1,6 @@
 # DeepTrack Yaqui — Guía rápida de pruebas
 
-Rama `dev` · Iteración 0.29. Para empezar se utiliza H2 con datos ficticios. No necesitas instalar SQL Server.
+Rama `dev` · Iteración 0.30. Para empezar se utiliza H2 con datos ficticios. No necesitas instalar SQL Server.
 
 ## 1. Requisitos
 
@@ -73,3 +73,5 @@ Registra cualquier problema en [Issues](https://github.com/JorgeRamirez6700/Deep
 - **Pruebas automatizadas:** en `backend`, `mvn test`; en `frontend`, `npm test`. Para Playwright, detén ambos servidores y ejecuta en `frontend` `npx playwright install chromium` y `npm run test:e2e`.
 
 No utilices bases institucionales ni el perfil `prod` para las pruebas locales.
+
+Para preparar la beta consulta [lista de aceptación institucional](docs/BETA_INSTITUCIONAL.md). No habilites producción hasta completar los criterios bloqueantes.

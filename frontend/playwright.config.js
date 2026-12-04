@@ -1,6 +1,9 @@
 import { defineConfig } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
+const navegador = process.env.DEEPTRACK_E2E_BROWSER || 'chromium';
+if (!['chromium', 'firefox', 'webkit'].includes(navegador)) throw new Error('Navegador de QA inválido');
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
@@ -11,7 +14,7 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: 'http://localhost:5173',
-    browserName: 'chromium',
+    browserName: navegador,
     viewport: { width: 1440, height: 900 },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
