@@ -17,13 +17,15 @@ export default function ValleSummary({ revision = 0, fuente = 'Fuente sin confir
 
   useEffect(() => {
     let activo = true;
+    const control = new AbortController();
     setCargando(true);
+    setResumen(null);
     setError('');
-    api.resumenValle(periodo)
+    api.resumenValle(periodo, control.signal)
       .then((res) => { if (activo) setResumen(res); })
       .catch((err) => { if (activo) { setError(err.message); setResumen(null); } })
       .finally(() => { if (activo) setCargando(false); });
-    return () => { activo = false; };
+    return () => { activo = false; control.abort(); };
   }, [periodo, revision]);
 
   return (

@@ -26,14 +26,15 @@ export default function AnalisisAvanzado({ sondas, revision }) {
 
   useEffect(() => {
     let activo = true;
-    api.analisis(solicitud.fechas, solicitud.ids)
+    const control = new AbortController();
+    api.analisis(solicitud.fechas, solicitud.ids, control.signal)
       .then(d => {
         if (activo) { setResultado(d); setError(''); setConsulta({ solicitud, revision }); }
       })
       .catch(e => {
         if (activo) { setResultado(null); setError(e.message); setConsulta({ solicitud, revision }); }
       });
-    return () => { activo = false; };
+    return () => { activo = false; control.abort(); };
   }, [solicitud, revision]);
 
   function aplicar(e) {

@@ -30,7 +30,7 @@ function escenario() {
   const pendientes = [];
   const estado = { datos: null, error: '', cargando: false, revision: 0 };
   const carga = crearCargaVigente({
-    consultar() { const p = diferida(); pendientes.push(p); return p.promise; },
+    consultar(signal) { const p = {...diferida(), signal}; pendientes.push(p); return p.promise; },
     alInicio() { estado.cargando = true; },
     alExito(datos) { estado.datos = datos; estado.error = ''; estado.revision++; },
     alError(error) { estado.error = error.message; },
@@ -79,4 +79,16 @@ test('CSV conserva negativos numéricos y protege texto con prefijo de fórmula'
   assert.equal(csvCell('-12.34'), '"\'-12.34"');
   assert.equal(csvCell('=1+1'), '"\'=1+1"');
   assert.equal(csvCell('A"B'), '"A""B"');
+});
+
+test('cancela solicitudes reemplazadas y al desmontar', async () => {
+  const { carga, pendientes, estado } = escenario();
+  const a = carga.ejecutar(), b = carga.ejecutar();
+  assert.equal(pendientes[0].signal.aborted, true);
+  assert.equal(pendientes[1].signal.aborted, false);
+  carga.invalidar();
+  assert.equal(pendientes[1].signal.aborted, true);
+  pendientes[0].reject(new Error('Cancelado')); pendientes[1].resolve('obsoleto');
+  await Promise.all([a,b]);
+  assert.equal(estado.datos, null); assert.equal(estado.error, '');
 });

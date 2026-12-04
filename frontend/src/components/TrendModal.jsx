@@ -36,14 +36,15 @@ export default function TrendModal({ sonda, onClose, revision = 0, laboratorio =
 
   useEffect(() => {
     let activo = true;
-    (rango === 'personalizado' ? api.historicoIntervalo(id, intervalo) : api.historico(id, rango))
+    const control = new AbortController();
+    (rango === 'personalizado' ? api.historicoIntervalo(id, intervalo, control.signal) : api.historico(id, rango, control.signal))
       .then(d => {
         if (activo) setResultado({ id, rango, revision, intervalo, estado: 'ok', datos: prepararHistorico(d) });
       })
       .catch(err => {
         if (activo) setResultado({ id, rango, revision, intervalo, estado: 'error', datos: [], mensaje: err.status === 422 ? err.message : null });
       });
-    return () => { activo = false; };
+    return () => { activo = false; control.abort(); };
   }, [id, rango, revision, intervalo]);
 
   const cambiarRango = nuevo => {
@@ -53,6 +54,8 @@ export default function TrendModal({ sonda, onClose, revision = 0, laboratorio =
     setIntervalo(null);
     setRango(nuevo);
   };
+  const fuenteActual = useRef(fuente);
+  fuenteActual.current = fuente;
   const puedeExportar = estado === 'ok' && resumen.cantidad > 0 && !exportando && fuenteConfirmada;
 
   async function exportar(formato) {
@@ -65,6 +68,7 @@ export default function TrendModal({ sonda, onClose, revision = 0, laboratorio =
       const blob = formato === 'pdf'
         ? (await import('../utils/exportarPdfSonda.js')).generarPdfSonda(reporte)
         : await (await import('../utils/exportarExcelSonda.js')).generarExcelSonda(reporte);
+      if (fuenteActual.current !== reporte.fuente) throw new Error('La fuente de datos cambió.');
       descargarBlob(blob, reporte.nombre + (formato === 'pdf' ? '.pdf' : '.xlsx'));
     } catch {
       setErrorExportacion('No se pudo generar el archivo. Intenta nuevamente.');
