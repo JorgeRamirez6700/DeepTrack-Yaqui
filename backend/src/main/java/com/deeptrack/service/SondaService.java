@@ -29,24 +29,21 @@ public class SondaService {
 
     private final SondaRepository sondaRepository;
     private final LecturaRepository lecturaRepository;
-    private final double umbralAlertaMetros;
+    private final ReglasAlerta reglas;
     private final long vigenciaHoras;
     private final AuditoriaService auditoria;
     private final ModoOperacion modo;
-    private final boolean alertaHabilitada;
 
     public SondaService(SondaRepository sondaRepository,
                         LecturaRepository lecturaRepository,
-                        @Value("${deeptrack.alerta.umbral-metros:20}") double umbralAlertaMetros,
-                        @Value("${deeptrack.monitoreo.vigencia-horas:0}") long vigenciaHoras, AuditoriaService auditoria, ModoOperacion modo,
-                        @Value("${deeptrack.alerta.habilitada:true}") boolean alertaHabilitada) {
+                        ReglasAlerta reglas,
+                        @Value("${deeptrack.monitoreo.vigencia-horas:0}") long vigenciaHoras, AuditoriaService auditoria, ModoOperacion modo) {
         this.sondaRepository = sondaRepository;
         this.lecturaRepository = lecturaRepository;
-        this.umbralAlertaMetros = umbralAlertaMetros;
+        this.reglas = reglas;
         this.vigenciaHoras = vigenciaHoras;
         this.auditoria = auditoria;
         this.modo = modo;
-        this.alertaHabilitada = alertaHabilitada;
     }
 
     /** RF-02 / RF-03: todas las sondas con su última lectura. */
@@ -192,10 +189,11 @@ public class SondaService {
     private SondaDTO toDto(Sonda s, Lectura ultima, LocalDateTime ahora) {
         Double actual = ultima == null || ultima.getProfundidadM() == null || !Double.isFinite(ultima.getProfundidadM()) ? null : ultima.getProfundidadM();
         LocalDateTime fecha = ultima == null ? null : ultima.getFechaHora();
-        boolean evaluada = alertaHabilitada && "ACTIVA".equals(s.getEstado()) && actual != null
-                && Double.isFinite(actual) && fecha != null && !fecha.isAfter(ahora);
-        boolean enAlerta = evaluada && actual > umbralAlertaMetros;
+        var evaluacion = reglas.evaluar(s.getEstado(), actual, fecha, ahora);
+        boolean enAlerta = evaluacion.nivel() == ReglasAlerta.Nivel.CRITICA;
+        boolean evaluada = enAlerta || evaluacion.nivel() == ReglasAlerta.Nivel.NORMAL
+                || evaluacion.nivel() == ReglasAlerta.Nivel.ADVERTENCIA;
         return new SondaDTO(s.getIdSonda(), s.getCuadrante(), s.getLatitud(), s.getLongitud(),
-                s.getEstado(), actual, enAlerta, fecha, VigenciaLectura.evaluar(fecha, ahora, vigenciaHoras), evaluada);
+                s.getEstado(), actual, enAlerta, fecha, VigenciaLectura.evaluar(fecha, ahora, vigenciaHoras), evaluada, evaluacion.nivel().name(), evaluacion.motivo());
     }
 }

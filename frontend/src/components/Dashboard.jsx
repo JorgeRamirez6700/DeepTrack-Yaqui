@@ -15,10 +15,12 @@ import CambioPassword from './CambioPassword.jsx';
 import { ThemeSelector } from './ThemeProvider.jsx';
 import { useDialog } from './useDialog.js';
 
+const AlertasPanel = lazy(() => import('./AlertasPanel.jsx'));
 const PAGES = [
   { id: 'inicio', icon: '◫', title: 'Inicio', subtitle: 'Vista general del monitoreo' },
   { id: 'mapa', icon: '⌖', title: 'Mapa de pozos', subtitle: 'Ubicación y estado de las sondas' },
   { id: 'estadisticas', icon: '▥', title: 'Estadísticas', subtitle: 'Indicadores y evolución del valle' },
+  { id: 'alertas', icon: '!', title: 'Alertas', subtitle: 'Condiciones y vigencia de mediciones' },
   { id: 'reportes', icon: '▤', title: 'Reportes', subtitle: 'Informes mensuales y exportación' },
   { id: 'configuracion', icon: '⚙', title: 'Configuración', subtitle: 'Preferencias de visualización' },
 ];
@@ -138,9 +140,10 @@ export default function Dashboard({ user, onLogout }) {
   };
 
   const activa = pages.find((item) => item.id === page) || pages[0];
-  const { activas, alertas, atrasadas } = useMemo(() => {
+  const { activas, alertas, atrasadas, advertencias } = useMemo(() => {
     let activas = 0;
     let alertas = 0;
+    let advertencias = 0;
     let atrasadas = 0;
     for (const sonda of sondas) {
       if (sonda.estado === 'ACTIVA') {
@@ -148,8 +151,9 @@ export default function Dashboard({ user, onLogout }) {
         if (sonda.vigenciaLectura === 'ATRASADA') atrasadas++;
       }
       if (condicionSonda(sonda) === 'alert') alertas++;
+      if (condicionSonda(sonda) === 'warning') advertencias++;
     }
-    return { activas, alertas, atrasadas };
+    return { activas, alertas, atrasadas, advertencias };
   }, [sondas]);
   const visible = useMemo(() => filtrarSondas(sondas, query, filter, stateFilter, vigenciaFilter), [sondas, query, filter, stateFilter, vigenciaFilter]);
   const mapaPanel = (
@@ -245,7 +249,7 @@ export default function Dashboard({ user, onLogout }) {
               <div className="overview-cards monitor-overview">
                 <div className="overview-card"><span>Sondas registradas</span><strong>{lastUpdate ? sondas.length : '—'}</strong><small>Dispositivos en el sistema</small></div>
                 <div className="overview-card"><span>Sondas activas</span><strong>{lastUpdate ? activas : '—'}</strong><small>Disponibles para monitoreo</small></div>
-                <div className="overview-card"><span>Alertas de profundidad</span><strong>{lastUpdate && capacidades?.alertaHabilitada ? alertas : '—'}</strong><small>{capacidades?.alertaHabilitada ? 'Según umbral configurado (sondas activas)' : 'Evaluación no habilitada'}</small></div>
+                <div className="overview-card"><span>Alertas de profundidad</span><strong>{lastUpdate && capacidades?.alertaHabilitada ? alertas : '—'}</strong><small>{capacidades?.alertaHabilitada ? `${advertencias} advertencias · criterios configurados` : 'Evaluación no habilitada'}</small></div>
                 <div className="overview-card"><span>Lecturas atrasadas</span><strong>{lastUpdate ? atrasadas : '—'}</strong><small>Sondas activas · vigencia al consultar</small></div>
               </div>
               <ValleSummary revision={revision} fuente={fuente} />
@@ -258,6 +262,7 @@ export default function Dashboard({ user, onLogout }) {
 
           {capacidades?.institucional && <p className="users-note" role="status">{capacidades.laboratorio ? 'Laboratorio SQL Server · Datos sintéticos' : 'Modo institucional'} · Telemetría de solo lectura{!capacidades.alertaHabilitada ? ' · Alertas sin criterio habilitado' : ''}</p>}
           {page === 'mapa' && mapaPanel}
+          {page === 'alertas' && <Suspense fallback={<div className="app-loading" role="status">Cargando alertas…</div>}><AlertasPanel sondas={sondas} revision={revision} cargando={loading} onTrend={setTrendSonda} /></Suspense>}
 
           {page === 'estadisticas' && (
             <>

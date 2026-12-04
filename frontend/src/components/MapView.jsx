@@ -7,8 +7,8 @@ import { GoogleMap, InfoWindow, Marker, useJsApiLoader } from '@react-google-map
 // Centro aproximado del Valle del Yaqui, Sonora.
 const CENTER = { lat: 27.32, lng: -109.95 };
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
-const COLORES = { inactive: '#81939b', missing: '#81939b', unassessed: '#81939b', alert: '#B5502E', normal: '#2E6E7E' };
-const ESTADOS = { alert: 'Alerta — umbral superado', missing: 'Sin datos', unassessed: 'Sin evaluar', normal: 'Normal' };
+const COLORES = { inactive: '#81939b', missing: '#81939b', unassessed: '#81939b', alert: '#B5502E', warning: '#B98729', normal: '#2E6E7E' };
+const ESTADOS = { alert: 'Alerta — fuera de límites', warning: 'Advertencia', missing: 'Sin datos', unassessed: 'Sin evaluar', normal: 'Normal' };
 
 function MapView({ sondas, onSelect }) {
   return (

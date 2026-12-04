@@ -41,7 +41,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/usuarios").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.PUT, "/api/usuarios/*").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.GET, "/api/sondas", "/api/sondas/*", "/api/sondas/*/historico", "/api/sondas/*/historico/intervalo",
-                    "/api/estadisticas/resumen", "/api/estadisticas/analisis", "/api/reportes/mensual", "/api/reportes/tendencia").hasAnyRole("ADMINISTRADOR", "ANALISTA", "DIRECTOR", "CONSULTA")
+                    "/api/alertas/criterios", "/api/alertas/*/historial", "/api/estadisticas/resumen", "/api/estadisticas/analisis", "/api/reportes/mensual", "/api/reportes/tendencia").hasAnyRole("ADMINISTRADOR", "ANALISTA", "DIRECTOR", "CONSULTA")
                 .requestMatchers(HttpMethod.POST, "/api/sondas").access((a,c) -> new org.springframework.security.authorization.AuthorizationDecision(modo.escrituraSondas() && gestor(a.get())))
                 .requestMatchers(HttpMethod.PUT, "/api/sondas/*").access((a,c) -> new org.springframework.security.authorization.AuthorizationDecision(modo.escrituraSondas() && gestor(a.get())))
                 .requestMatchers(HttpMethod.DELETE, "/api/sondas/*").access((a,c) -> new org.springframework.security.authorization.AuthorizationDecision(modo.escrituraSondas() && gestor(a.get())))

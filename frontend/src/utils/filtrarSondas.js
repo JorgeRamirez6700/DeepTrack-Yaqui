@@ -3,6 +3,7 @@ export function condicionSonda(sonda) {
   if (sonda.estado !== 'ACTIVA') return 'inactive';
   if (!Number.isFinite(sonda.profundidadActual)) return 'missing';
   if (sonda.alertaEvaluada === false || sonda.vigenciaLectura === 'FECHA_FUTURA') return 'unassessed';
+  if (sonda.nivelAlerta === 'ADVERTENCIA') return 'warning';
   return sonda.enAlerta ? 'alert' : 'normal';
 }
 

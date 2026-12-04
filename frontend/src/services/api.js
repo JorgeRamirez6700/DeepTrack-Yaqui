@@ -43,6 +43,8 @@ export const api = {
     request('/auth/login', { method: 'POST', body: JSON.stringify({ usuario, password }) }),
   me: () => request('/auth/me'),
   logout: () => request('/auth/logout', { method: 'POST' }),
+  criteriosAlertas: () => request('/alertas/criterios'),
+  historialAlertas: id => request(`/alertas/${encodeURIComponent(id)}/historial`),
   capacidades: () => request('/configuracion/capacidades'),
   listarSondas: () => request('/sondas'),
   resumenValle: (periodo) => request(`/estadisticas/resumen?periodo=${encodeURIComponent(periodo)}`),
