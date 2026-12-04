@@ -69,3 +69,10 @@ test('los archivos de laboratorio se identifican como datos sintéticos', async 
   const texto = Buffer.from(await pdf.arrayBuffer()).toString('latin1');
   assert.ok(texto.includes('DE LABORATORIO'));
 });
+
+test('reporte individual H2 identifica datos ficticios en XLSX y PDF', async () => {
+  const r = crearReporteSonda(sonda, 'mes', puntos, new Date(), null, false, 'DATOS FICTICIOS DE DESARROLLO');
+  const x = await generarExcelSonda(r);
+  assert.equal((await readSheet(Buffer.from(await x.arrayBuffer()), 'Resumen'))[0][1], r.fuente);
+  assert.ok(Buffer.from(await generarPdfSonda(r).arrayBuffer()).toString('latin1').includes(r.fuente));
+});

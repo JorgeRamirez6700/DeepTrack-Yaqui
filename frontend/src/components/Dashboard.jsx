@@ -36,6 +36,7 @@ export default function Dashboard({ user, onLogout }) {
       .catch(() => { if (activo) { setCapacidades(null); setErrorCapacidades(true); } });
     return () => { activo = false; };
   }, [user.usuario, user.rol, reintentoCapacidades]);
+  const fuenteReporte = capacidades ? (capacidades.laboratorio ? 'DATOS SINTÉTICOS DE LABORATORIO' : capacidades.institucional ? 'Datos institucionales' : 'DATOS FICTICIOS DE DESARROLLO') : 'Fuente sin confirmar';
   const fuente = capacidades ? (capacidades.laboratorio ? 'Laboratorio SQL Server' : capacidades.institucional ? 'Datos institucionales' : 'Datos de desarrollo') : 'Fuente sin confirmar';
   const canManage = capacidades?.escrituraSondas === true && ['ADMINISTRADOR', 'ANALISTA'].includes(user.rol);
   const pages = PAGES.concat(user.rol === 'ADMINISTRADOR' ? [{ id:'usuarios', icon:'♙', title:'Usuarios', subtitle:'Administración de cuentas y permisos' }, { id:'auditoria', icon:'▤', title:'Auditoría', subtitle:'Trazabilidad de accesos y cambios' }] : []);
@@ -267,14 +268,14 @@ export default function Dashboard({ user, onLogout }) {
           {page === 'estadisticas' && (
             <>
               <ValleSummary revision={revision} fuente={fuente} />
-              <Suspense fallback={<div className="app-loading" role="status">Cargando estadísticas…</div>}><ValleReports mode="trend" revision={revision} laboratorio={capacidades?.laboratorio} fuenteConfirmada={capacidades !== null} /></Suspense>
+              <Suspense fallback={<div className="app-loading" role="status">Cargando estadísticas…</div>}><ValleReports mode="trend" revision={revision} laboratorio={capacidades?.laboratorio} fuente={fuenteReporte} fuenteConfirmada={capacidades !== null} /></Suspense>
               <Suspense fallback={<div className="app-loading" role="status">Cargando análisis…</div>}>
                 <AnalisisAvanzado sondas={sondas} revision={revision} />
               </Suspense>
             </>
           )}
 
-          {page === 'reportes' && <Suspense fallback={<div className="app-loading" role="status">Preparando reportes…</div>}><ValleReports mode="report" revision={revision} laboratorio={capacidades?.laboratorio} fuenteConfirmada={capacidades !== null} /></Suspense>}
+          {page === 'reportes' && <Suspense fallback={<div className="app-loading" role="status">Preparando reportes…</div>}><ValleReports mode="report" revision={revision} laboratorio={capacidades?.laboratorio} fuente={fuenteReporte} fuenteConfirmada={capacidades !== null} /></Suspense>}
 
           {page === 'usuarios' && user.rol === 'ADMINISTRADOR' && <Suspense fallback={<div className="app-loading" role="status">Cargando usuarios…</div>}><UsuariosPanel currentUser={user.usuario} /></Suspense>}
           {page === 'auditoria' && user.rol === 'ADMINISTRADOR' && <Suspense fallback={<div className="app-loading" role="status">Cargando auditoría…</div>}><AuditoriaPanel /></Suspense>}
@@ -295,7 +296,7 @@ export default function Dashboard({ user, onLogout }) {
       {formState && <SondaForm
         sonda={formState.sonda} onSave={handleSave} onDelete={handleDelete}
         onClose={() => setFormState(null)} />}
-      {trendSonda && <Suspense fallback={<div className="app-loading" role="status">Cargando histórico de la sonda…</div>}><TrendModal sonda={sondas.find(s => s.idSonda === trendSonda.idSonda) ?? trendSonda} revision={revision} laboratorio={capacidades?.laboratorio} fuenteConfirmada={capacidades !== null} onClose={() => setTrendSonda(null)} /></Suspense>}
+      {trendSonda && <Suspense fallback={<div className="app-loading" role="status">Cargando histórico de la sonda…</div>}><TrendModal sonda={sondas.find(s => s.idSonda === trendSonda.idSonda) ?? trendSonda} revision={revision} laboratorio={capacidades?.laboratorio} fuente={fuenteReporte} fuenteConfirmada={capacidades !== null} onClose={() => setTrendSonda(null)} /></Suspense>}
     </div>
   );
 }

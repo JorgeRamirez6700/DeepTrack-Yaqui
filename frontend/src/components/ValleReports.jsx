@@ -1,39 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ResponsiveContainer, LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip } from 'recharts';
 import { api } from '../services/api.js';
 import { useTheme } from './ThemeProvider.jsx';
-import { csvCell } from '../utils/csvCell.js';
+import { crearReporteValle, csvReporteValle, aniosReporte } from '../utils/reporteValle.js';
+import { descargarBlob } from '../utils/reporteSonda.js';
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio',
   'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 // El calendario se actualiza al montar, al volver a la pestaña y cada minuto.
 const fmt = (n) => n == null ? 'Sin datos' : `${n.toFixed(2)} m`;
 
-function exportarCsv(datos, laboratorio) {
-  const filas = [
-    [laboratorio ? 'DeepTrack Yaqui - DATOS SINTETICOS DE LABORATORIO' : 'DeepTrack Yaqui - reporte consolidado'],
-    ['Periodo', `${MESES[datos.mes - 1]} ${datos.anio}`],
-    ['Sondas activas', datos.sondasActivas],
-    ['Sondas con datos', datos.sondasConDatos],
-    ['Lecturas', datos.lecturas],
-    ['Media descriptiva (m)', datos.profundidadMediaM],
-    [],
-    ['Sonda', 'Cuadrante', 'Lecturas', 'Media (m)', 'Minimo (m)', 'Maximo (m)'],
-    ...datos.sondas.map(s => [s.idSonda, s.cuadrante, s.lecturas,
-      s.promedioM, s.minimoM, s.maximoM]),
-  ];
-  const csv = '\uFEFF' + filas.map(fila => fila.map(csvCell).join(',')).join('\r\n');
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `deeptrack-reporte-${datos.anio}-${String(datos.mes).padStart(2, '0')}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
-
-export default function ValleReports({ mode = 'all', revision = 0, laboratorio = false, fuenteConfirmada = true }) {
+export default function ValleReports({ mode = 'all', revision = 0, laboratorio = false, fuenteConfirmada = true, fuente = laboratorio ? 'DATOS SINTÉTICOS DE LABORATORIO' : 'Fuente sin confirmar' }) {
   const { theme } = useTheme();
   const showTrend = mode === 'all' || mode === 'trend';
   const showReport = mode === 'all' || mode === 'report';
@@ -54,7 +31,28 @@ export default function ValleReports({ mode = 'all', revision = 0, laboratorio =
   const [reporte, setReporte] = useState(null);
   const [errorReporte, setErrorReporte] = useState('');
   const [cargando, setCargando] = useState(true);
-  const reporteVigente = reporte?.anio === anio && reporte?.mes === mes;
+  const [exportando, setExportando] = useState(false);
+  const [errorExportacion, setErrorExportacion] = useState('');
+  const bloqueoExportacion = useRef(false);
+  const claveReporte = `${anio}-${mes}-${revision}`;
+  const reporteVigente = reporte?.clave === claveReporte && reporte?.datos.anio === anio && reporte?.datos.mes === mes;
+  const datosReporte = reporteVigente ? reporte.datos : null;
+  const puedeExportar = Boolean(datosReporte && !cargando && fuenteConfirmada && !exportando);
+  const fuenteActual = useRef(fuente);
+  fuenteActual.current = fuente;
+  async function exportar(formato) {
+    if (!puedeExportar || bloqueoExportacion.current) return;
+    bloqueoExportacion.current = true;
+    setExportando(true); setErrorExportacion('');
+    try {
+      const r = crearReporteValle(datosReporte, fuente);
+      const blob = formato === 'xlsx' ? await (await import('../utils/exportarExcelValle.js')).generarExcelValle(r)
+        : new Blob([csvReporteValle(r)], { type: 'text/csv;charset=utf-8' });
+      if (fuenteActual.current !== r.fuente) throw new Error('La fuente de datos cambió.');
+      descargarBlob(blob, r.nombre + '.' + formato);
+    } catch (e) { setErrorExportacion('No se pudo exportar el reporte. Intenta nuevamente.'); }
+    finally { bloqueoExportacion.current = false; setExportando(false); }
+  }
 
   useEffect(() => {
     let active = true;
@@ -74,14 +72,13 @@ export default function ValleReports({ mode = 'all', revision = 0, laboratorio =
     setErrorReporte('');
     if (!showReport) return () => { active = false; };
     api.reporteMensual(anio, mes)
-      .then(d => { if (active) setReporte(d); })
+      .then(d => { if (active) setReporte({clave: claveReporte, datos: d}); })
       .catch(err => { if (active) { setReporte(null); setErrorReporte(err.message); } })
       .finally(() => { if (active) setCargando(false); });
     return () => { active = false; };
   }, [anio, mes, showReport, revision]);
 
-  const anios = Array.from({ length: now.getFullYear() - 2020 + 1 },
-    (_, i) => now.getFullYear() - i);
+  const anios = aniosReporte(now);
   const datosGrafica = tendencia?.meses.map(p => ({
     ...p, etiqueta: `${MESES[Number(p.mes.slice(5)) - 1].slice(0, 3)} ${p.mes.slice(2, 4)}`,
   })) ?? [];
@@ -122,10 +119,10 @@ export default function ValleReports({ mode = 'all', revision = 0, laboratorio =
       {showReport && <div className="valle-report-print" id="reporte-mensual-deeptrack">
         <div className="report-header">
           <div><h2>Reporte mensual del Valle del Yaqui</h2>
-            <p>Resumen descriptivo · {laboratorio ? 'Datos sintéticos de laboratorio' : 'Fuente de datos configurada'}</p></div>
+            <p>Resumen descriptivo · {fuente}</p></div>
           <div className="report-controls no-print">
             <label>Año{' '}
-              <select aria-label="Año" value={anio} onChange={e => {
+              <select aria-label="Año" disabled={exportando} value={anio} onChange={e => {
                 const year = Number(e.target.value);
                 setAnio(year);
                 if (year === now.getFullYear() && mes > now.getMonth() + 1)
@@ -133,37 +130,39 @@ export default function ValleReports({ mode = 'all', revision = 0, laboratorio =
               }}>{anios.map(a => <option key={a} value={a}>{a}</option>)}</select>
             </label>
             <label>Mes{' '}
-              <select aria-label="Mes" value={mes} onChange={e => setMes(Number(e.target.value))}>
+              <select aria-label="Mes" disabled={exportando} value={mes} onChange={e => setMes(Number(e.target.value))}>
                 {MESES.map((m, i) => <option key={m} value={i + 1}
                   disabled={anio === now.getFullYear() && i > now.getMonth()}>{m}</option>)}
               </select>
             </label>
           </div>
         </div>
-        {cargando && <p role="status">Generando reporte…</p>}
+        {(cargando || (!reporteVigente && !errorReporte)) && <p role="status">Generando reporte…</p>}
         {!cargando && errorReporte && <p role="alert" className="error-msg">{errorReporte}</p>}
         {!cargando && reporteVigente && (
           <>
-            <h3 className="print-only">{MESES[reporte.mes - 1]} {reporte.anio}</h3>
+            <h3 className="print-only">{MESES[datosReporte.mes - 1]} {datosReporte.anio}</h3>
             <div className="valle-cards report-cards">
-              <div><small>Media por sonda</small><strong>{fmt(reporte.profundidadMediaM)}</strong></div>
-              <div><small>Sondas con datos</small><strong>{reporte.sondasConDatos} / {reporte.sondasActivas}</strong></div>
-              <div><small>Lecturas del mes</small><strong>{reporte.lecturas}</strong></div>
+              <div><small>Media por sonda</small><strong>{fmt(datosReporte.profundidadMediaM)}</strong></div>
+              <div><small>Sondas con datos</small><strong>{datosReporte.sondasConDatos} / {datosReporte.sondasActivas}</strong></div>
+              <div><small>Lecturas del mes</small><strong>{datosReporte.lecturas}</strong></div>
             </div>
             <div className="report-table-wrap" tabIndex={0} role="region" aria-label="Tabla del reporte mensual">
               <table className="report-table">
                 <thead><tr><th>Sonda</th><th>Cuadrante</th><th>Lecturas</th><th>Media</th><th>Mínimo</th><th>Máximo</th></tr></thead>
-                <tbody>{reporte.sondas.map(s => <tr key={s.idSonda}>
+                <tbody>{datosReporte.sondas.map(s => <tr key={s.idSonda}>
                   <td>{s.idSonda}</td><td>{s.cuadrante}</td><td>{s.lecturas}</td>
                   <td>{fmt(s.promedioM)}</td><td>{fmt(s.minimoM)}</td><td>{fmt(s.maximoM)}</td>
                 </tr>)}</tbody>
               </table>
             </div>
-            <p className="valle-nota">Las sondas sin lecturas permanecen visibles. Los valores firmados, incluidos los negativos, se incluyen en los promedios. Interprétalos solo con una referencia de medición consistente; no representan una estimación hidrológica espacial.</p>
+            <p className="valle-nota">Se incluyen sondas actualmente activas y su cuadrante actual; el reporte no reconstruye el inventario histórico. Las sondas sin lecturas permanecen visibles. Los valores firmados, incluidos los negativos, se incluyen en los promedios. Interprétalos solo con una referencia de medición consistente; no representan una estimación hidrológica espacial.</p>
             <div className="report-actions no-print">
-              <button className="btn-small" type="button" disabled={!fuenteConfirmada} onClick={() => exportarCsv(reporte, laboratorio)}>Exportar CSV (Excel)</button>
-              <button className="btn-small" type="button" disabled={!fuenteConfirmada} onClick={() => window.print()}>Imprimir / Guardar PDF</button>
+              <button className="btn-small" type="button" disabled={!puedeExportar} onClick={() => exportar("csv")}>Exportar CSV (Excel)</button>
+              <button className="btn-small" type="button" disabled={!puedeExportar} onClick={() => exportar("xlsx")}>{exportando ? "Generando archivo…" : "Exportar Excel (.xlsx)"}</button>
+              <button className="btn-small" type="button" disabled={!puedeExportar} onClick={() => { if (puedeExportar && !bloqueoExportacion.current) window.print(); }}>Imprimir / Guardar PDF</button>
             </div>
+            {errorExportacion && <p className="error-msg" role="alert">{errorExportacion}</p>}
           </>
         )}
       </div>}

@@ -60,8 +60,14 @@ test('flujo real: decimales, CSV, filtros, retiro y reactivación sin pérdida d
   const archivo = await descarga;
   const csv = await readFile(await archivo.path(), 'utf8');
   const linea = csv.split(/\r?\n/).find(l => l.startsWith('"' + id + '",'));
+  expect(csv).toContain('DATOS FICTICIOS DE DESARROLLO');
   expect(linea).toBeDefined();
   expect(linea.split(',').slice(-2)).toEqual(['-2.35', '12.34']);
+  const xlsxValle = page.waitForEvent('download');
+  await page.getByRole('button', {name: 'Exportar Excel (.xlsx)', exact: true}).click();
+  const archivoValle = await (await xlsxValle).path();
+  expect((await readSheet(archivoValle, 'Resumen'))[0][1]).toBe('DATOS FICTICIOS DE DESARROLLO');
+  expect((await readSheet(archivoValle, 'Sondas')).some(r => r[0] === id)).toBeTruthy();
 
   await abrirMapa(page);
   await fila(page, id).getByRole('button', { name: 'Ver tendencia' }).click();
@@ -352,4 +358,13 @@ test('histórico demasiado grande no permite exportar datos parciales', async ({
   await expect(modal.getByText('El periodo supera 20,000 lecturas. Selecciona un intervalo más corto.')).toBeVisible();
   await expect(modal.getByRole('button',{name:'Exportar Excel'})).toBeDisabled();
   await expect(modal.getByRole('button',{name:'Exportar PDF'})).toBeDisabled();
+});
+
+test('centro de alertas consulta criterios e historial autenticado', async ({page}) => {
+  await login(page);
+  await page.getByRole('button', {name:'Alertas', exact:true}).click();
+  await expect(page.getByRole('region', {name:'Centro de alertas'})).toBeVisible();
+  await expect(page.getByText('Límites habilitados', {exact:true})).toBeVisible();
+  await page.getByLabel('Sonda del historial').selectOption('SN-YQ-012');
+  await expect(page.getByText(/mediciones críticas o de advertencia/)).toBeVisible();
 });

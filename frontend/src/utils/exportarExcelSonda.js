@@ -10,7 +10,7 @@ export function hojasReporte(r) {
     {
       sheet: 'Resumen', columns: [{ width: 34 }, { width: 76 }], stickyRowsCount: 1,
       data: [
-        [encabezado('DeepTrack Yaqui'), encabezado(r.laboratorio ? 'DATOS SINTÉTICOS DE LABORATORIO' : 'Reporte individual')],
+        [encabezado('DeepTrack Yaqui'), encabezado(r.fuente)],
         ['Sonda', texto(r.id)], ['Cuadrante', texto(r.cuadrante)], ['Estado operativo', texto(r.estado)],
         ['Periodo seleccionado', r.periodo], ['Primera fecha registrada', r.desde], ['Última fecha registrada del periodo', r.hasta],
         ['Generado (UTC)', r.fechaGeneracion], ['Última lectura general (m)', numero(r.ultimaLectura)],
