@@ -16,7 +16,7 @@ function etiquetaEje(t, rango) {
     : { timeZone: 'UTC', day: '2-digit', month: 'short', ...(rango === 'anio' ? { year: '2-digit' } : {}) });
 }
 
-export default function TrendModal({ sonda, onClose, revision = 0, laboratorio = false, fuenteConfirmada = true }) {
+export default function TrendModal({ sonda, onClose, revision = 0, laboratorio = false, fuenteConfirmada = true, fuente = laboratorio ? 'DATOS SINTÉTICOS DE LABORATORIO' : 'Fuente sin confirmar' }) {
   const { theme } = useTheme();
   const dialogRef = useRef(null);
   const bloqueoExportacion = useRef(false);
@@ -61,7 +61,7 @@ export default function TrendModal({ sonda, onClose, revision = 0, laboratorio =
     setExportando(formato);
     setErrorExportacion('');
     try {
-      const reporte = crearReporteSonda(sonda, rango, datos, new Date(), intervalo, laboratorio);
+      const reporte = crearReporteSonda(sonda, rango, datos, new Date(), intervalo, laboratorio, fuente);
       const blob = formato === 'pdf'
         ? (await import('../utils/exportarPdfSonda.js')).generarPdfSonda(reporte)
         : await (await import('../utils/exportarExcelSonda.js')).generarExcelSonda(reporte);
@@ -155,7 +155,7 @@ export default function TrendModal({ sonda, onClose, revision = 0, laboratorio =
           <small role="status">{!fuenteConfirmada ? "Esperando confirmación de la fuente de datos." : exportando ? 'Preparando archivo del periodo seleccionado…' : resumen.cantidad > 0 && estado === 'ok' ? 'El archivo conserva los datos del periodo mostrado.' : 'Disponible cuando existan lecturas válidas.'}</small>
         </div>
         {errorExportacion && <div className="error-msg" role="alert">{errorExportacion}</div>}
-        <p className="trend-note">{laboratorio && "DATOS SINTÉTICOS DE LABORATORIO. "}Indicadores descriptivos de las mediciones válidas del periodo. La variación conserva el signo; no es una predicción. Hora registrada sin zona horaria definida. Vigencia no equivale a conectividad.</p>
+        <p className="trend-note">{fuente}. Indicadores descriptivos de las mediciones válidas del periodo. La variación conserva el signo; no es una predicción. Hora registrada sin zona horaria definida. Vigencia no equivale a conectividad.</p>
       </div>
     </div>
   );

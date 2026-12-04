@@ -15,13 +15,13 @@ import java.util.regex.Pattern;
 public class ProduccionConfig {
     // Exige base separada y TLS verificado.
     private static final Pattern URL = Pattern.compile(
-        "jdbc:sqlserver://[a-zA-Z0-9.-]+:[0-9]{1,5};databaseName=([a-zA-Z0-9_]{1,128});encrypt=true;trustServerCertificate=false;?",
+        "jdbc:sqlserver://[a-zA-Z0-9.-]+:([0-9]{1,5});databaseName=([a-zA-Z0-9_]{1,128});encrypt=true;trustServerCertificate=false;?",
         Pattern.CASE_INSENSITIVE);
 
     static void validarUrl(String url) {
         var m=URL.matcher(url == null ? "" : url);
-        if (!m.matches() || !m.group(1).toLowerCase(Locale.ROOT).startsWith("deeptrack_app")
-                || m.group(1).equalsIgnoreCase("BD_Pozos_Yaqui"))
+        if (!m.matches() || Integer.parseInt(m.group(1)) < 1 || Integer.parseInt(m.group(1)) > 65535
+                || !m.group(2).toLowerCase(Locale.ROOT).matches("deeptrack_app(?:_[a-z0-9_]+)?"))
             throw new IllegalStateException("DB_URL debe apuntar a una base DeepTrack_App separada con TLS y certificado verificado");
     }
 
@@ -67,23 +67,45 @@ public class ProduccionConfig {
         return args -> {
             JdbcTemplate jdbc=new JdbcTemplate(ds);
             jdbc.setQueryTimeout(5);
-            // Comprueba permisos efectivos sin escribir datos.
-            for (String objeto : new String[]{"dbo.sonda","dbo.lectura"}) {
-                Integer vista=jdbc.queryForObject("select count(*) from sys.views where object_id=object_id(?)",Integer.class,objeto);
-                if (!Integer.valueOf(1).equals(vista) || !permiso(jdbc,objeto,"SELECT"))
-                    throw new IllegalStateException("Se requieren vistas de telemetría con acceso SELECT");
-                for (String p : new String[]{"INSERT","UPDATE","DELETE","ALTER","CONTROL"})
-                    if (permiso(jdbc,objeto,p)) throw new IllegalStateException("Permisos de telemetría excesivos");
-            }
-            if (Boolean.TRUE.equals(jdbc.queryForObject(
-                "select cast(case when IS_SRVROLEMEMBER('sysadmin')=1 or IS_ROLEMEMBER('db_owner')=1 or IS_ROLEMEMBER('db_ddladmin')=1 then 1 else 0 end as bit)",Boolean.class)))
-                throw new IllegalStateException("La cuenta de aplicación tiene roles administrativos");
+            verificarPermisos(jdbc);
         };
+    }
+
+    static void verificarPermisos(JdbcTemplate jdbc) {
+        // Comprueba permisos efectivos sin escribir datos.
+        for (String objeto : new String[]{"dbo.sonda","dbo.lectura"}) {
+            Integer vista=jdbc.queryForObject("select count(*) from sys.views where object_id=object_id(?)",Integer.class,objeto);
+            if (!Integer.valueOf(1).equals(vista) || !permiso(jdbc,objeto,"SELECT"))
+                throw new IllegalStateException("Se requieren vistas de telemetría con acceso SELECT");
+            prohibir(jdbc,objeto,"INSERT","UPDATE","DELETE","ALTER","CONTROL");
+        }
+        exigir(jdbc,"dbo.usuario","SELECT","INSERT","UPDATE");
+        prohibir(jdbc,"dbo.usuario","DELETE","ALTER","CONTROL");
+        exigir(jdbc,"dbo.evento_auditoria","SELECT","INSERT");
+        prohibir(jdbc,"dbo.evento_auditoria","UPDATE","DELETE","ALTER","CONTROL");
+        for (String rol : new String[]{"sysadmin","securityadmin","serveradmin","setupadmin","processadmin","diskadmin","dbcreator","bulkadmin"}) {
+            Integer valor=jdbc.queryForObject("select IS_SRVROLEMEMBER(?)",Integer.class,rol);
+            if (!Integer.valueOf(0).equals(valor)) throw new IllegalStateException("Rol de servidor no permitido o indeterminado");
+        }
+        for (String rol : new String[]{"db_owner","db_ddladmin","db_securityadmin","db_accessadmin","db_datawriter","db_datareader"}) {
+            Integer valor=jdbc.queryForObject("select IS_ROLEMEMBER(?)",Integer.class,rol);
+            if (!Integer.valueOf(0).equals(valor)) throw new IllegalStateException("Rol de base no permitido o indeterminado");
+        }
+    }
+
+    private static void exigir(JdbcTemplate jdbc,String objeto,String... permisos) {
+        for(String p:permisos) if(!permiso(jdbc,objeto,p))
+            throw new IllegalStateException("Faltan permisos de aplicación");
+    }
+
+    private static void prohibir(JdbcTemplate jdbc,String objeto,String... permisos) {
+        for(String p:permisos) if(permiso(jdbc,objeto,p))
+            throw new IllegalStateException("Permisos de aplicación excesivos");
     }
 
     private static boolean permiso(JdbcTemplate jdbc,String objeto,String permiso) {
         Integer v=jdbc.queryForObject("select HAS_PERMS_BY_NAME(?, 'OBJECT', ?)",Integer.class,objeto,permiso);
-        if(v==null)throw new IllegalStateException("No se pudieron comprobar los permisos efectivos");
+        if(v==null || (v!=0 && v!=1))throw new IllegalStateException("No se pudieron comprobar los permisos efectivos");
         return v==1;
     }
 }

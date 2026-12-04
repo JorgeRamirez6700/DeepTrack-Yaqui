@@ -12,7 +12,7 @@ export const RANGOS_SONDA = [
 export const NOTA_REPORTE = 'Estadística descriptiva. Hora de medición sin zona horaria definida; referencia física y signo pendientes de validación institucional. Vigencia no equivale a conectividad.';
 
 // Exporta los puntos de la gráfica.
-export function crearReporteSonda(sonda, rango, puntos, generado = new Date(), intervalo = null, laboratorio = false) {
+export function crearReporteSonda(sonda, rango, puntos, generado = new Date(), intervalo = null, laboratorio = false, fuente = laboratorio ? 'DATOS SINTÉTICOS DE LABORATORIO' : 'Fuente sin confirmar') {
   const periodo = rango === 'personalizado' && intervalo && !validarIntervalo(intervalo)
     ? { label: intervalo.desde + ' a ' + intervalo.hasta }
     : RANGOS_SONDA.find(r => r.id === rango);
@@ -24,7 +24,7 @@ export function crearReporteSonda(sonda, rango, puntos, generado = new Date(), i
   const fechaGeneracion = generado.toISOString();
   return {
     id, cuadrante: String(sonda.cuadrante), estado: String(sonda.estado),
-    periodo: periodo.label, rango, fechaGeneracion, laboratorio,
+    periodo: periodo.label, rango, fechaGeneracion, laboratorio, fuente,
     ultimaLectura: Number.isFinite(sonda.profundidadActual) ? sonda.profundidadActual : null,
     fechaUltima: fechaRegistrada(sonda.ultimaLecturaFechaHora),
     vigencia: etiquetaVigencia(sonda),

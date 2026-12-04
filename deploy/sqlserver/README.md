@@ -15,3 +15,6 @@ No ejecutar scripts sobre BD_Pozos_Yaqui. No conocemos su esquema real. La propu
 - dbo.lectura: id_lectura bigint estable único, id_sonda (20), profundidad_m float(53) finito, fecha_hora datetime2. No sintetizar IDs inestables con ROW_NUMBER; acordar identidad real. Confirmar precisión y zona horaria, signo y referencia física; no asumir que una lectura negativa es profundidad válida.
 - Evitar duplicación de filas en vistas, comprobar índices del origen con DBA. Consultas usan estado/cuadrante actuales, no históricos.
 - Confirmar tipos reales compatibles con Hibernate SQL Server y restricciones de permisos antes del despliegue. Los scripts no han sido ejecutados contra SQL Server.
+
+### Verificación 0.28
+El arranque también exige SELECT/INSERT/UPDATE en usuario y SELECT/INSERT en evento_auditoria; rechaza DELETE/ALTER/CONTROL y UPDATE de auditoría. Rechaza roles fijos amplios y resultados de permisos indeterminados. El DBA debe revisar además roles personalizados, grupos externos, permisos a nivel servidor y sobre el origen. No se han ejecutado estas comprobaciones en SQL Server real.
