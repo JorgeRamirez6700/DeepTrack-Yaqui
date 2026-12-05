@@ -14,7 +14,7 @@ export default function SondaForm({ sonda, onSave, onDelete, onClose }) {
     estado: sonda?.estado ?? 'ACTIVA',
     latitud: sonda?.latitud ?? '',
     longitud: sonda?.longitud ?? '',
-    profundidadActual: sonda?.estado === 'ACTIVA' ? (sonda.profundidadActual ?? '') : '',
+    profundidadActual: '',
   });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -96,8 +96,9 @@ export default function SondaForm({ sonda, onSave, onDelete, onClose }) {
             </div>
           </div>
           <div className="field">
-            <label htmlFor="s-prof">Lectura actual (m, valor firmado)</label>
+            <label htmlFor="s-prof">Nueva lectura opcional (m, valor firmado)</label>
             <input id="s-prof" disabled={form.estado !== 'ACTIVA'} type="number" step="any" value={form.profundidadActual} onChange={set('profundidadActual')} placeholder="Ej. 12.4 o -2.3" />
+            {editing && <small>Última lectura registrada: {Number.isFinite(sonda.profundidadActual) ? `${sonda.profundidadActual} m` : "Sin datos"}. Deja el campo vacío para editar solo metadatos.</small>}
             <small>El signo depende de la referencia de medición acordada. Usa negativos solo si tu sonda reporta un nivel relativo firmado.</small>
           </div>
 

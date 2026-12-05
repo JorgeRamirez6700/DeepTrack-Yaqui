@@ -47,7 +47,8 @@ test('flujo real: decimales, CSV, filtros, retiro y reactivación sin pérdida d
 
   // Editar metadatos sin modificar una lectura decimal no crea un duplicado.
   await fila(page, id).getByRole('button', { name: 'Editar', exact: true }).click();
-  await expect(page.locator('#s-prof')).toHaveValue('-2.35');
+  await expect(page.locator('#s-prof')).toHaveValue('');
+  await expect(page.getByText('Última lectura registrada: -2.35 m.', {exact:false})).toBeVisible();
   await page.locator('#s-cuadrante').fill('QA1');
   await guardar(page);
   await expect(fila(page, id)).toContainText('QA1');

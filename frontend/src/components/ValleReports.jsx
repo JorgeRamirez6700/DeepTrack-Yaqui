@@ -1,3 +1,4 @@
+import { useGuardiaExportacion } from './useGuardiaExportacion.js';
 import { useEffect, useRef, useState } from 'react';
 import { ResponsiveContainer, LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip } from 'recharts';
 import { api } from '../services/api.js';
@@ -10,7 +11,7 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio',
 // El calendario se actualiza al montar, al volver a la pestaña y cada minuto.
 const fmt = (n) => n == null ? 'Sin datos' : `${n.toFixed(2)} m`;
 
-export default function ValleReports({ mode = 'all', revision = 0, laboratorio = false, fuenteConfirmada = true, fuente = laboratorio ? 'DATOS SINTÉTICOS DE LABORATORIO' : 'Fuente sin confirmar' }) {
+export default function ValleReports({ mode = 'all', revision = 0, laboratorio = false, fuenteConfirmada = true, usuario = null, fuente = laboratorio ? 'DATOS SINTÉTICOS DE LABORATORIO' : 'Fuente sin confirmar' }) {
   const { theme } = useTheme();
   const showTrend = mode === 'all' || mode === 'trend';
   const showReport = mode === 'all' || mode === 'report';
@@ -38,20 +39,23 @@ export default function ValleReports({ mode = 'all', revision = 0, laboratorio =
   const reporteVigente = reporte?.clave === claveReporte && reporte?.datos.anio === anio && reporte?.datos.mes === mes;
   const datosReporte = reporteVigente ? reporte.datos : null;
   const puedeExportar = Boolean(datosReporte && !cargando && fuenteConfirmada && !exportando);
-  const fuenteActual = useRef(fuente);
-  fuenteActual.current = fuente;
+  const guardia = useGuardiaExportacion([claveReporte, fuente, fuenteConfirmada, usuario, showReport]);
   async function exportar(formato) {
     if (!puedeExportar || bloqueoExportacion.current) return;
+    const ticket = guardia.ticket();
     bloqueoExportacion.current = true;
     setExportando(true); setErrorExportacion('');
     try {
       const r = crearReporteValle(datosReporte, fuente);
       const blob = formato === 'xlsx' ? await (await import('../utils/exportarExcelValle.js')).generarExcelValle(r)
         : new Blob([csvReporteValle(r)], { type: 'text/csv;charset=utf-8' });
-      if (fuenteActual.current !== r.fuente) throw new Error('La fuente de datos cambió.');
+      if (!guardia.vigente(ticket)) return;
+      const cuenta = await api.me();
+      if (!guardia.vigente(ticket)) return;
+      if (usuario && cuenta.usuario !== usuario) throw new Error('La sesión cambió.');
       descargarBlob(blob, r.nombre + '.' + formato);
-    } catch (e) { setErrorExportacion('No se pudo exportar el reporte. Intenta nuevamente.'); }
-    finally { bloqueoExportacion.current = false; setExportando(false); }
+    } catch (e) { if (guardia.vigente(ticket)) setErrorExportacion('No se pudo exportar el reporte. Intenta nuevamente.'); }
+    finally { bloqueoExportacion.current = false; if (guardia.activa()) setExportando(false); }
   }
 
   useEffect(() => {

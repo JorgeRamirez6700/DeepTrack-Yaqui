@@ -269,14 +269,14 @@ export default function Dashboard({ user, onLogout }) {
           {page === 'estadisticas' && (
             <>
               <ValleSummary revision={revision} fuente={fuente} />
-              <ModuloSeguro fallback={<div className="app-loading" role="status">Cargando estadísticas…</div>}><ValleReports mode="trend" revision={revision} laboratorio={capacidades?.laboratorio} fuente={fuenteReporte} fuenteConfirmada={capacidades !== null} /></ModuloSeguro>
+              <ModuloSeguro fallback={<div className="app-loading" role="status">Cargando estadísticas…</div>}><ValleReports mode="trend" revision={revision} laboratorio={capacidades?.laboratorio} fuente={fuenteReporte} usuario={user.usuario} fuenteConfirmada={capacidades !== null} /></ModuloSeguro>
               <ModuloSeguro fallback={<div className="app-loading" role="status">Cargando análisis…</div>}>
                 <AnalisisAvanzado sondas={sondas} revision={revision} />
               </ModuloSeguro>
             </>
           )}
 
-          {page === 'reportes' && <ModuloSeguro fallback={<div className="app-loading" role="status">Preparando reportes…</div>}><ValleReports mode="report" revision={revision} laboratorio={capacidades?.laboratorio} fuente={fuenteReporte} fuenteConfirmada={capacidades !== null} /></ModuloSeguro>}
+          {page === 'reportes' && <ModuloSeguro fallback={<div className="app-loading" role="status">Preparando reportes…</div>}><ValleReports mode="report" revision={revision} laboratorio={capacidades?.laboratorio} fuente={fuenteReporte} usuario={user.usuario} fuenteConfirmada={capacidades !== null} /></ModuloSeguro>}
 
           {page === 'usuarios' && user.rol === 'ADMINISTRADOR' && <ModuloSeguro fallback={<div className="app-loading" role="status">Cargando usuarios…</div>}><UsuariosPanel currentUser={user.usuario} /></ModuloSeguro>}
           {page === 'auditoria' && user.rol === 'ADMINISTRADOR' && <ModuloSeguro fallback={<div className="app-loading" role="status">Cargando auditoría…</div>}><AuditoriaPanel /></ModuloSeguro>}
@@ -297,7 +297,7 @@ export default function Dashboard({ user, onLogout }) {
       {formState && <SondaForm
         sonda={formState.sonda} onSave={handleSave} onDelete={handleDelete}
         onClose={() => setFormState(null)} />}
-      {trendSonda && <ModuloSeguro fallback={<div className="app-loading" role="status">Cargando histórico de la sonda…</div>}><TrendModal sonda={sondas.find(s => s.idSonda === trendSonda.idSonda) ?? trendSonda} revision={revision} laboratorio={capacidades?.laboratorio} fuente={fuenteReporte} fuenteConfirmada={capacidades !== null} onClose={() => setTrendSonda(null)} /></ModuloSeguro>}
+      {trendSonda && <ModuloSeguro fallback={<div className="app-loading" role="status">Cargando histórico de la sonda…</div>}><TrendModal sonda={sondas.find(s => s.idSonda === trendSonda.idSonda) ?? trendSonda} revision={revision} laboratorio={capacidades?.laboratorio} fuente={fuenteReporte} usuario={user.usuario} fuenteConfirmada={capacidades !== null} onClose={() => setTrendSonda(null)} /></ModuloSeguro>}
     </div>
   );
 }
