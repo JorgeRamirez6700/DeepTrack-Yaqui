@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import ModuloSeguro from './ModuloSeguro.jsx';
+import { lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../services/api.js';
 import { condicionSonda, filtrarSondas } from '../utils/filtrarSondas.js';
 import { crearCargaVigente } from '../utils/cargaVigente.js';
@@ -159,9 +160,9 @@ export default function Dashboard({ user, onLogout }) {
   const visible = useMemo(() => filtrarSondas(sondas, query, filter, stateFilter, vigenciaFilter), [sondas, query, filter, stateFilter, vigenciaFilter]);
   const mapaPanel = (
     <div className="dash-body">
-      <Suspense fallback={<div className="map-wrap app-loading" role="status">Cargando mapa…</div>}>
+      <ModuloSeguro fallback={<div className="map-wrap app-loading" role="status">Cargando mapa…</div>}>
         <MapView sondas={visible} onSelect={setTrendSonda} />
-      </Suspense>
+      </ModuloSeguro>
       <SondaPanel
         canManage={canManage}
         retirando={retirando}
@@ -263,22 +264,22 @@ export default function Dashboard({ user, onLogout }) {
 
           {capacidades?.institucional && <p className="users-note" role="status">{capacidades.laboratorio ? 'Laboratorio SQL Server · Datos sintéticos' : 'Modo institucional'} · Telemetría de solo lectura{!capacidades.alertaHabilitada ? ' · Alertas sin criterio habilitado' : ''}</p>}
           {page === 'mapa' && mapaPanel}
-          {page === 'alertas' && <Suspense fallback={<div className="app-loading" role="status">Cargando alertas…</div>}><AlertasPanel sondas={sondas} revision={revision} cargando={loading} onTrend={setTrendSonda} /></Suspense>}
+          {page === 'alertas' && <ModuloSeguro fallback={<div className="app-loading" role="status">Cargando alertas…</div>}><AlertasPanel sondas={sondas} revision={revision} cargando={loading} onTrend={setTrendSonda} /></ModuloSeguro>}
 
           {page === 'estadisticas' && (
             <>
               <ValleSummary revision={revision} fuente={fuente} />
-              <Suspense fallback={<div className="app-loading" role="status">Cargando estadísticas…</div>}><ValleReports mode="trend" revision={revision} laboratorio={capacidades?.laboratorio} fuente={fuenteReporte} fuenteConfirmada={capacidades !== null} /></Suspense>
-              <Suspense fallback={<div className="app-loading" role="status">Cargando análisis…</div>}>
+              <ModuloSeguro fallback={<div className="app-loading" role="status">Cargando estadísticas…</div>}><ValleReports mode="trend" revision={revision} laboratorio={capacidades?.laboratorio} fuente={fuenteReporte} fuenteConfirmada={capacidades !== null} /></ModuloSeguro>
+              <ModuloSeguro fallback={<div className="app-loading" role="status">Cargando análisis…</div>}>
                 <AnalisisAvanzado sondas={sondas} revision={revision} />
-              </Suspense>
+              </ModuloSeguro>
             </>
           )}
 
-          {page === 'reportes' && <Suspense fallback={<div className="app-loading" role="status">Preparando reportes…</div>}><ValleReports mode="report" revision={revision} laboratorio={capacidades?.laboratorio} fuente={fuenteReporte} fuenteConfirmada={capacidades !== null} /></Suspense>}
+          {page === 'reportes' && <ModuloSeguro fallback={<div className="app-loading" role="status">Preparando reportes…</div>}><ValleReports mode="report" revision={revision} laboratorio={capacidades?.laboratorio} fuente={fuenteReporte} fuenteConfirmada={capacidades !== null} /></ModuloSeguro>}
 
-          {page === 'usuarios' && user.rol === 'ADMINISTRADOR' && <Suspense fallback={<div className="app-loading" role="status">Cargando usuarios…</div>}><UsuariosPanel currentUser={user.usuario} /></Suspense>}
-          {page === 'auditoria' && user.rol === 'ADMINISTRADOR' && <Suspense fallback={<div className="app-loading" role="status">Cargando auditoría…</div>}><AuditoriaPanel /></Suspense>}
+          {page === 'usuarios' && user.rol === 'ADMINISTRADOR' && <ModuloSeguro fallback={<div className="app-loading" role="status">Cargando usuarios…</div>}><UsuariosPanel currentUser={user.usuario} /></ModuloSeguro>}
+          {page === 'auditoria' && user.rol === 'ADMINISTRADOR' && <ModuloSeguro fallback={<div className="app-loading" role="status">Cargando auditoría…</div>}><AuditoriaPanel /></ModuloSeguro>}
           {page === 'configuracion' && (<>
             <CambioPassword />
             <section className="settings-card">
@@ -296,7 +297,7 @@ export default function Dashboard({ user, onLogout }) {
       {formState && <SondaForm
         sonda={formState.sonda} onSave={handleSave} onDelete={handleDelete}
         onClose={() => setFormState(null)} />}
-      {trendSonda && <Suspense fallback={<div className="app-loading" role="status">Cargando histórico de la sonda…</div>}><TrendModal sonda={sondas.find(s => s.idSonda === trendSonda.idSonda) ?? trendSonda} revision={revision} laboratorio={capacidades?.laboratorio} fuente={fuenteReporte} fuenteConfirmada={capacidades !== null} onClose={() => setTrendSonda(null)} /></Suspense>}
+      {trendSonda && <ModuloSeguro fallback={<div className="app-loading" role="status">Cargando histórico de la sonda…</div>}><TrendModal sonda={sondas.find(s => s.idSonda === trendSonda.idSonda) ?? trendSonda} revision={revision} laboratorio={capacidades?.laboratorio} fuente={fuenteReporte} fuenteConfirmada={capacidades !== null} onClose={() => setTrendSonda(null)} /></ModuloSeguro>}
     </div>
   );
 }
