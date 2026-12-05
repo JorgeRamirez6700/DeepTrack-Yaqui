@@ -24,19 +24,21 @@ export default function AlertasPanel({ sondas, revision, cargando, onTrend }) {
 
   useEffect(() => {
     let activo = true;
-    api.criteriosAlertas().then(d => { if (activo) { setCriterios(d); setErrorCriterios(''); } })
+    const control = new AbortController();
+    api.criteriosAlertas(control.signal).then(d => { if (activo) { setCriterios(d); setErrorCriterios(''); } })
       .catch(e => { if (activo) { setCriterios(null); setErrorCriterios(e.message); } });
-    return () => { activo = false; };
+    return () => { activo = false; control.abort(); };
   }, [revision]);
   useEffect(() => {
     if (!id) return;
     let activo = true;
-    api.historialAlertas(id).then(datos => {
+    const control = new AbortController();
+    api.historialAlertas(id, control.signal).then(datos => {
       if (activo) { setHistorial({ id, revision, reintento, datos }); setErrorHistorial(null); }
     }).catch(e => {
       if (activo) { setHistorial(null); setErrorHistorial({ id, revision, reintento, mensaje: e.message }); }
     });
-    return () => { activo = false; };
+    return () => { activo = false; control.abort(); };
   }, [id, revision, reintento]);
 
   return <section className="valle-reports alertas-panel" aria-label="Centro de alertas">

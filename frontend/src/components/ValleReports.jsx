@@ -56,26 +56,28 @@ export default function ValleReports({ mode = 'all', revision = 0, laboratorio =
 
   useEffect(() => {
     let active = true;
+    const control = new AbortController();
     setErrorTendencia('');
     setTendencia(null);
-    if (!showTrend) return () => { active = false; };
-    api.tendenciaValle(meses)
+    if (!showTrend) return () => { active = false; control.abort(); };
+    api.tendenciaValle(meses, control.signal)
       .then(d => { if (active) setTendencia(d); })
       .catch(err => { if (active) { setTendencia(null); setErrorTendencia(err.message); } });
-    return () => { active = false; };
+    return () => { active = false; control.abort(); };
   }, [meses, showTrend, revision]);
 
   useEffect(() => {
     let active = true;
+    const control = new AbortController();
     setCargando(true);
     setReporte(null);
     setErrorReporte('');
-    if (!showReport) return () => { active = false; };
-    api.reporteMensual(anio, mes)
+    if (!showReport) return () => { active = false; control.abort(); };
+    api.reporteMensual(anio, mes, control.signal)
       .then(d => { if (active) setReporte({clave: claveReporte, datos: d}); })
       .catch(err => { if (active) { setReporte(null); setErrorReporte(err.message); } })
       .finally(() => { if (active) setCargando(false); });
-    return () => { active = false; };
+    return () => { active = false; control.abort(); };
   }, [anio, mes, showReport, revision]);
 
   const anios = aniosReporte(now);

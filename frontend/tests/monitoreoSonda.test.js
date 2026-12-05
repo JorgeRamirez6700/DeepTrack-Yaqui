@@ -42,3 +42,21 @@ test('vigencia no reemplaza condición ni estado operativo', () => {
   assert.deepEqual(filtrarSondas(sondas, '', 'all', 'RETIRADA', 'ATRASADA').map(s => s.idSonda), ['B']);
   assert.deepEqual(filtrarSondas(sondas, '', 'normal', 'all', 'ATRASADA'), []);
 });
+
+import { puntosVisuales } from '../src/utils/puntosVisuales.js';
+test('reduce 20 mil puntos sin perder extremos ni el orden', () => {
+  const p=Array.from({length:20000},(_,i)=>({tiempo:i,profundidadM:i===1234?-100:i===17777?150:Math.sin(i)}));
+  const v=puntosVisuales(p);
+  assert.ok(v.length<=2000);
+  assert.equal(v[0],p[0]); assert.equal(v.at(-1),p.at(-1));
+  assert.ok(v.includes(p[1234])); assert.ok(v.includes(p[17777]));
+  assert.ok(v.every((x,i)=>i===0||x.tiempo>v[i-1].tiempo));
+  assert.equal(p.length,20000);
+});
+test('no une huecos ni pierde transiciones con reducción', () => {
+  const p=Array.from({length:100},(_,i)=>({tiempo:i,profundidadM:i>=41&&i<=44?null:i}));
+  const v=puntosVisuales(p,8);
+  for(const i of [40,41,44,45]) assert.ok(v.includes(p[i]));
+  const cortos=p.slice(0,4);
+  assert.equal(puntosVisuales(cortos,8),cortos);
+});

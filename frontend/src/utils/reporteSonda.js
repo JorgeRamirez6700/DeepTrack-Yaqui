@@ -11,7 +11,7 @@ export const RANGOS_SONDA = [
 
 export const NOTA_REPORTE = 'Estadística descriptiva. Hora de medición sin zona horaria definida; referencia física y signo pendientes de validación institucional. Vigencia no equivale a conectividad.';
 
-// Exporta los puntos de la gráfica.
+// Exporta todos los registros del periodo.
 export function crearReporteSonda(sonda, rango, puntos, generado = new Date(), intervalo = null, laboratorio = false, fuente = laboratorio ? 'DATOS SINTÉTICOS DE LABORATORIO' : 'Fuente sin confirmar') {
   const periodo = rango === 'personalizado' && intervalo && !validarIntervalo(intervalo)
     ? { label: intervalo.desde + ' a ' + intervalo.hasta }

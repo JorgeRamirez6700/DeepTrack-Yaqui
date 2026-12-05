@@ -20,6 +20,7 @@ async function request(path, options = {}) {
     credentials: 'include',
     headers,
   });
+  options.signal?.throwIfAborted();
   if (!res.ok) {
     if (res.status === 401 && !['/auth/login', '/auth/me', '/auth/password'].includes(path)) {
       window.dispatchEvent(new Event('deeptrack:session-expired'));
@@ -31,6 +32,7 @@ async function request(path, options = {}) {
     } catch {
       /* respuesta sin cuerpo JSON */
     }
+    options.signal?.throwIfAborted();
     const error = new Error(message);
     error.status = res.status;
     throw error;
@@ -43,25 +45,25 @@ export const api = {
     request('/auth/login', { method: 'POST', body: JSON.stringify({ usuario, password }) }),
   me: () => request('/auth/me'),
   logout: () => request('/auth/logout', { method: 'POST' }),
-  criteriosAlertas: () => request('/alertas/criterios'),
-  historialAlertas: id => request(`/alertas/${encodeURIComponent(id)}/historial`),
+  criteriosAlertas: signal => request('/alertas/criterios', {signal}),
+  historialAlertas: (id, signal) => request(`/alertas/${encodeURIComponent(id)}/historial`, {signal}),
   capacidades: () => request('/configuracion/capacidades'),
-  listarSondas: () => request('/sondas'),
-  resumenValle: (periodo) => request(`/estadisticas/resumen?periodo=${encodeURIComponent(periodo)}`),
-  tendenciaValle: (meses = 12) => request(`/reportes/tendencia?meses=${meses}`),
-  reporteMensual: (anio, mes) => request(`/reportes/mensual?anio=${anio}&mes=${mes}`),
+  listarSondas: signal => request('/sondas', {signal}),
+  resumenValle: (periodo, signal) => request(`/estadisticas/resumen?periodo=${encodeURIComponent(periodo)}`, {signal}),
+  tendenciaValle: (meses = 12, signal) => request(`/reportes/tendencia?meses=${meses}`, {signal}),
+  reporteMensual: (anio, mes, signal) => request(`/reportes/mensual?anio=${anio}&mes=${mes}`, {signal}),
   crearSonda: (data) => request('/sondas', { method: 'POST', body: JSON.stringify(data) }),
   actualizarSonda: (id, data) =>
     request(`/sondas/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(data) }),
   eliminarSonda: (id) => request(`/sondas/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-  historico: (id, rango) =>
-    request(`/sondas/${encodeURIComponent(id)}/historico?rango=${encodeURIComponent(rango)}`),
-  historicoIntervalo: (id, { desde, hasta }) =>
-    request('/sondas/' + encodeURIComponent(id) + '/historico/intervalo?' + new URLSearchParams({ desde, hasta })),
-  analisis: ({ desde, hasta }, ids = []) => {
+  historico: (id, rango, signal) =>
+    request(`/sondas/${encodeURIComponent(id)}/historico?rango=${encodeURIComponent(rango)}`, {signal}),
+  historicoIntervalo: (id, { desde, hasta }, signal) =>
+    request('/sondas/' + encodeURIComponent(id) + '/historico/intervalo?' + new URLSearchParams({ desde, hasta }), {signal}),
+  analisis: ({ desde, hasta }, ids = [], signal) => {
     const params = new URLSearchParams({ desde, hasta });
     ids.forEach(id => params.append('ids', id));
-    return request('/estadisticas/analisis?' + params);
+    return request('/estadisticas/analisis?' + params, {signal});
   },
   auditoria: (pagina=0, accion='') => request('/auditoria?' + new URLSearchParams({pagina:String(pagina),accion})),
   cambiarPassword: (actual,nueva) => request('/auth/password',{method:'POST',body:JSON.stringify({actual,nueva})}),

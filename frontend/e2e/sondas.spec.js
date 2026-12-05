@@ -140,29 +140,38 @@ test('una consulta retrasada no deshace una edición posterior', async ({ page }
   const espera = new Promise(resolve => { liberar = resolve; });
   const iniciada = new Promise(resolve => { interceptada = resolve; });
   let primera = true;
+  let solicitudAntigua;
+  let finalizarRuta;
+  const rutaFinalizada = new Promise(resolve => { finalizarRuta = resolve; });
   await page.route('**/api/sondas', async route => {
     if (route.request().method() !== 'GET' || !primera) return route.continue();
     primera = false;
+    solicitudAntigua = route.request();
     interceptada();
-    await espera;
-    await route.fulfill({ json: previo });
+    try {
+      await espera;
+      await route.fulfill({ json: previo });
+    } catch (error) {
+      // La petición antigua puede estar cancelada por el navegador.
+      if (!solicitudAntigua.failure()) throw error;
+    } finally { finalizarRuta(); }
   });
   try {
     await page.getByRole('button', { name: /Actualizar datos/ }).click();
     await iniciada;
+    const cancelada = page.waitForEvent('requestfailed', { predicate: r => r === solicitudAntigua, timeout: 15000 });
     await fila(page, id).getByRole('button', { name: 'Editar', exact: true }).click();
     await page.locator('#s-cuadrante').fill('QARACE');
     await guardar(page);
     await expect(fila(page, id)).toContainText('QARACE');
-    const antigua = page.waitForResponse(r => r.url().endsWith('/api/sondas') && r.request().method() === 'GET');
     liberar();
-    await (await antigua).finished();
-    // Esperar procesamiento de respuesta y render, no solo recepción de headers.
-    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 250)));
+    await cancelada;
+    await rutaFinalizada;
+    expect(solicitudAntigua.failure()).not.toBeNull();
     await expect(fila(page, id)).toContainText('QARACE');
   } finally {
     liberar();
-    await page.unrouteAll({ behavior: 'wait' });
+    if (!page.isClosed()) await page.unrouteAll({ behavior: 'wait' });
   }
 });
 

@@ -7,6 +7,7 @@ import IntervaloCampos from './IntervaloCampos.jsx';
 import { intervaloInicial, validarIntervalo } from '../utils/intervaloAnalisis.js';
 import { etiquetaVigencia, fechaRegistrada, metros, prepararHistorico, resumenHistorico } from '../utils/monitoreoSonda.js';
 
+import { puntosVisuales } from '../utils/puntosVisuales.js';
 import { RANGOS_SONDA as RANGOS, crearReporteSonda, descargarBlob } from '../utils/reporteSonda.js';
 
 function etiquetaEje(t, rango) {
@@ -33,17 +34,19 @@ export default function TrendModal({ sonda, onClose, revision = 0, laboratorio =
   const estado = vigente ? resultado.estado : 'cargando';
   const datos = useMemo(() => vigente ? resultado.datos : [], [vigente, resultado]);
   const resumen = useMemo(() => resumenHistorico(datos), [datos]);
+  const visuales = useMemo(() => puntosVisuales(datos), [datos]);
 
   useEffect(() => {
     let activo = true;
-    (rango === 'personalizado' ? api.historicoIntervalo(id, intervalo) : api.historico(id, rango))
+    const control = new AbortController();
+    (rango === 'personalizado' ? api.historicoIntervalo(id, intervalo, control.signal) : api.historico(id, rango, control.signal))
       .then(d => {
         if (activo) setResultado({ id, rango, revision, intervalo, estado: 'ok', datos: prepararHistorico(d) });
       })
       .catch(err => {
         if (activo) setResultado({ id, rango, revision, intervalo, estado: 'error', datos: [], mensaje: err.status === 422 ? err.message : null });
       });
-    return () => { activo = false; };
+    return () => { activo = false; control.abort(); };
   }, [id, rango, revision, intervalo]);
 
   const cambiarRango = nuevo => {
@@ -53,6 +56,8 @@ export default function TrendModal({ sonda, onClose, revision = 0, laboratorio =
     setIntervalo(null);
     setRango(nuevo);
   };
+  const fuenteActual = useRef(fuente);
+  fuenteActual.current = fuente;
   const puedeExportar = estado === 'ok' && resumen.cantidad > 0 && !exportando && fuenteConfirmada;
 
   async function exportar(formato) {
@@ -65,6 +70,7 @@ export default function TrendModal({ sonda, onClose, revision = 0, laboratorio =
       const blob = formato === 'pdf'
         ? (await import('../utils/exportarPdfSonda.js')).generarPdfSonda(reporte)
         : await (await import('../utils/exportarExcelSonda.js')).generarExcelSonda(reporte);
+      if (fuenteActual.current !== reporte.fuente) throw new Error('La fuente de datos cambió.');
       descargarBlob(blob, reporte.nombre + (formato === 'pdf' ? '.pdf' : '.xlsx'));
     } catch {
       setErrorExportacion('No se pudo generar el archivo. Intenta nuevamente.');
@@ -132,7 +138,7 @@ export default function TrendModal({ sonda, onClose, revision = 0, laboratorio =
           )}
           {estado === 'ok' && resumen.cantidad > 0 && (
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={datos} margin={{ top: 8, right: 18, bottom: 4, left: 0 }}>
+              <LineChart data={visuales} margin={{ top: 8, right: 18, bottom: 4, left: 0 }}>
                 <CartesianGrid stroke={theme === 'dark' ? '#40505c' : '#E3EBE6'} vertical={false} />
                 <XAxis type="number" dataKey="tiempo" scale="time" domain={['dataMin', 'dataMax']}
                   tickFormatter={t => etiquetaEje(t, rango)} tick={{ fontSize: 11, fill: theme === 'dark' ? '#adbdc5' : '#637881' }} minTickGap={24} />
@@ -140,7 +146,7 @@ export default function TrendModal({ sonda, onClose, revision = 0, laboratorio =
                 <Tooltip formatter={v => [metros(v), 'Lectura']}
                   labelFormatter={t => new Date(t).toISOString().slice(0, 19).replace('T', ' ')} />
                 <Line type="linear" dataKey="profundidadM" stroke={theme === 'dark' ? '#7ec5cd' : '#2E6E7E'}
-                  strokeWidth={2.5} dot={resumen.cantidad === 1} connectNulls={false} />
+                  strokeWidth={2.5} dot={resumen.cantidad === 1} isAnimationActive={false} connectNulls={false} />
               </LineChart>
             </ResponsiveContainer>
           )}
@@ -155,6 +161,7 @@ export default function TrendModal({ sonda, onClose, revision = 0, laboratorio =
           <small role="status">{!fuenteConfirmada ? "Esperando confirmación de la fuente de datos." : exportando ? 'Preparando archivo del periodo seleccionado…' : resumen.cantidad > 0 && estado === 'ok' ? 'El archivo conserva los datos del periodo mostrado.' : 'Disponible cuando existan lecturas válidas.'}</small>
         </div>
         {errorExportacion && <div className="error-msg" role="alert">{errorExportacion}</div>}
+        {visuales.length < datos.length && <p className="trend-note">Gráfica resumida: {visuales.length} de {datos.length} registros. Los indicadores y el Excel utilizan todos los registros.</p>}
         <p className="trend-note">{fuente}. Indicadores descriptivos de las mediciones válidas del periodo. La variación conserva el signo; no es una predicción. Hora registrada sin zona horaria definida. Vigencia no equivale a conectividad.</p>
       </div>
     </div>
