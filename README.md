@@ -1,6 +1,6 @@
 # DeepTrack Yaqui — Guía rápida de pruebas
 
-Rama `dev` · Iteración 0.32. Para empezar se utiliza H2 con datos ficticios. No necesitas instalar SQL Server.
+Rama `dev` · Iteración 0.33. Para empezar se utiliza H2 con datos ficticios. No necesitas instalar SQL Server.
 
 ## 1. Requisitos
 
@@ -75,3 +75,5 @@ Registra cualquier problema en [Issues](https://github.com/JorgeRamirez6700/Deep
 No utilices bases institucionales ni el perfil `prod` para las pruebas locales.
 
 Para preparar la beta consulta [lista de aceptación institucional](docs/BETA_INSTITUCIONAL.md). No habilites producción hasta completar los criterios bloqueantes.
+
+Para medir recursos: `npm run bench:historico` en frontend (microbenchmark sintético) y [protocolo de rendimiento](docs/RENDIMIENTO_QA.md).

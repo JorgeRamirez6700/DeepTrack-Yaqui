@@ -10,7 +10,7 @@ No es autorización de despliegue. Cada criterio requiere responsable, evidencia
 | Roles, acceso por pozo, MFA/IdP y política de sesión | TI + seguridad | Matriz aprobada y casos negativos | Pendiente |
 | Seguridad de dependencias y secretos | Desarrollo + seguridad | npm audit, Maven OWASP, revisión hallazgos, lockfile | Pendiente |
 | Proxy HTTPS, firewall, CSP y Google Maps real | TI + desarrollo | Validación TLS, cabeceras, clave restringida | Pendiente |
-| Rendimiento de extremo a extremo | QA + TI | Mapa <=3 s e histórico <=2 s en condiciones acordadas; p95 y errores | Pendiente |
+| Rendimiento de extremo a extremo | QA + TI | Mapa <=3 s e histórico <=2 s en condiciones acordadas; p95, errores y RAM | Pendiente |
 | Compatibilidad y accesibilidad | QA | Chromium, Firefox, Edge real y pruebas manuales | Pendiente |
 | Restauración y reversión | TI + DBA | Restauración aislada, RPO/RTO acordados | Pendiente |
 | Aceptación de usuarios y reportes | Usuarios designados | Casos ejecutados y aprobación | Pendiente |
@@ -28,3 +28,6 @@ No es autorización de despliegue. Cada criterio requiere responsable, evidencia
 4. Habilitar solo usuarios piloto autorizados. Validar lectura, filtros, alertas (sin criterios no aprobados) y reportes contra muestras. Registrar errores sin datos sensibles.
 5. Suspender beta ante fuga de datos, escritura indebida, fallo de autenticación, divergencia de mediciones o indisponibilidad persistente. Revertir al artefacto aprobado compatible con esquema y hashes, o retirar acceso; nunca restaurar ni alterar telemetría sin DBA.
 6. Documentar evidencia, riesgos aceptados, responsable y decisión de continuar. No marcar beta aceptada por CI verde solamente.
+
+## Evidencia de rendimiento
+Consultar [protocolo de medición](RENDIMIENTO_QA.md). No utilizar reducción de puntos dibujados como porcentaje de reducción de RAM de la aplicación.

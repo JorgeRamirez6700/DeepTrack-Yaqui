@@ -7,6 +7,7 @@ import json
 import math
 import statistics
 import time
+from pathlib import Path
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -22,6 +23,7 @@ def main():
     parser.add_argument("url", help="Origen HTTPS del laboratorio, o http://localhost:8080 para H2")
     parser.add_argument("--usuarios", type=int, default=4, help="Solicitudes concurrentes; una sesión compartida")
     parser.add_argument("--rondas", type=int, default=10)
+    parser.add_argument("--json", type=Path, help="Guardar métricas sin URL ni credenciales en un archivo nuevo")
     parser.add_argument("--confirmar-lab", action="store_true", required=True)
     args = parser.parse_args()
     url = urllib.parse.urlsplit(args.url)
@@ -83,17 +85,27 @@ def main():
         resultados = []
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.usuarios) as pool:
             resultados.extend(pool.map(medir, list(rutas.items()) * args.rondas))
+        metricas = {}
         for nombre in rutas:
             grupo = [r for r in resultados if r[0] == nombre]
             ok = [r for r in grupo if r[3] is None]
             tiempos = sorted(r[1] for r in ok)
             errores = [r[3] for r in grupo if r[3] is not None]
+            metricas[nombre] = {"ok": len(ok), "total": len(grupo), "errores": errores,
+                "p50_ms": round(statistics.median(tiempos), 2) if tiempos else None,
+                "p95_ms": round(tiempos[math.ceil(.95 * len(tiempos))-1], 2) if tiempos else None,
+                "max_ms": round(max(tiempos), 2) if tiempos else None,
+                "bytes_medios": round(statistics.mean(r[2] for r in ok)) if ok else None}
             if tiempos:
                 p95 = tiempos[math.ceil(.95 * len(tiempos))-1]
                 print(f"{nombre:12} ok={len(ok)}/{len(grupo)} p50={statistics.median(tiempos):.1f} ms "
                       f"p95={p95:.1f} ms max={max(tiempos):.1f} ms bytes_medios={statistics.mean(r[2] for r in ok):.0f} errores={errores}")
             else:
                 print(f"{nombre:12} ok=0/{len(grupo)} errores={errores}")
+        if args.json:
+            with args.json.open('x', encoding='utf-8') as archivo:
+                json.dump({'entorno': 'SQL_LAB' if es_lab else 'H2_LOCAL', 'concurrencia': args.usuarios,
+                    'rondas': args.rondas, 'endpoints': metricas}, archivo, indent=2, ensure_ascii=False)
         if any(r[3] for r in resultados):
             raise SystemExit(1)
     finally:
