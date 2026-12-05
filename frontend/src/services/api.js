@@ -32,6 +32,7 @@ async function request(path, options = {}) {
     } catch {
       /* respuesta sin cuerpo JSON */
     }
+    options.signal?.throwIfAborted();
     const error = new Error(message);
     error.status = res.status;
     throw error;
