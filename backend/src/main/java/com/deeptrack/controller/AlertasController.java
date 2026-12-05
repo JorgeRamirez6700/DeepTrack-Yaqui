@@ -25,15 +25,15 @@ public class AlertasController {
     @GetMapping("/{id}/historial")
     public Historial historial(@PathVariable String id) {
         LocalDateTime ahora = LocalDateTime.now();
-        var coincidencias = sondas.historico(id, "mes").stream()
-                .map(p -> {
-                    var e = reglas.evaluar("ACTIVA", p.profundidadM(), p.fechaHora(), ahora);
-                    return new Punto(p.fechaHora(), p.profundidadM(), e.nivel().name(), e.motivo());
-                })
-                .filter(p -> "CRITICA".equals(p.nivel()) || "ADVERTENCIA".equals(p.nivel()))
-                .toList();
-        var ultimas = new java.util.ArrayList<>(coincidencias.subList(Math.max(0, coincidencias.size()-100), coincidencias.size()));
-        java.util.Collections.reverse(ultimas);
-        return new Historial(id, coincidencias.size(), List.copyOf(ultimas));
+        long coincidencias = 0;
+        var ultimas = new java.util.ArrayDeque<Punto>(100);
+        for (var p : sondas.historico(id, "mes")) {
+            var e = reglas.evaluar("ACTIVA", p.profundidadM(), p.fechaHora(), ahora);
+            if (e.nivel() != ReglasAlerta.Nivel.CRITICA && e.nivel() != ReglasAlerta.Nivel.ADVERTENCIA) continue;
+            coincidencias++;
+            if (ultimas.size() == 100) ultimas.removeLast();
+            ultimas.addFirst(new Punto(p.fechaHora(), p.profundidadM(), e.nivel().name(), e.motivo()));
+        }
+        return new Historial(id, coincidencias, List.copyOf(ultimas));
     }
 }

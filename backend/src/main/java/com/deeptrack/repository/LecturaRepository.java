@@ -41,6 +41,24 @@ public interface LecturaRepository extends JpaRepository<Lectura, Long> {
             @Param("desde") LocalDateTime desde, @Param("fin") LocalDateTime fin,
             @Param("ahora") LocalDateTime ahora, Pageable limite);
 
+    // Proyecta solo fecha y profundidad sin materializar entidades.
+    @Query("""
+        select new com.deeptrack.dto.LecturaPuntoDTO(l.fechaHora, l.profundidadM) from Lectura l
+        where l.idSonda = :id and l.fechaHora > :desde and l.fechaHora <= :hasta
+        order by l.fechaHora, l.idLectura
+        """)
+    List<com.deeptrack.dto.LecturaPuntoDTO> proyectarHistorico(@Param("id") String id,
+        @Param("desde") LocalDateTime desde, @Param("hasta") LocalDateTime hasta, Pageable limite);
+
+    @Query("""
+        select new com.deeptrack.dto.LecturaPuntoDTO(l.fechaHora, l.profundidadM) from Lectura l
+        where l.idSonda = :id and l.fechaHora >= :desde and l.fechaHora < :fin and l.fechaHora <= :ahora
+        order by l.fechaHora, l.idLectura
+        """)
+    List<com.deeptrack.dto.LecturaPuntoDTO> proyectarIntervalo(@Param("id") String id,
+        @Param("desde") LocalDateTime desde, @Param("fin") LocalDateTime fin,
+        @Param("ahora") LocalDateTime ahora, Pageable limite);
+
     /** Lecturas de un periodo para consolidar estadísticas entre sondas. */
     List<Lectura> findByFechaHoraGreaterThanEqualAndFechaHoraLessThanOrderByFechaHoraAsc(
             LocalDateTime inicio, LocalDateTime fin);

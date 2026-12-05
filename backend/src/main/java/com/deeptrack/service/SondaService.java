@@ -129,7 +129,7 @@ public class SondaService {
             case "anio" -> ahora.minusYears(1);
             default -> throw ApiException.badRequest("Rango inválido. Usa: dia, semana, mes, 6meses o anio");
         };
-        return puntosAcotados(lecturaRepository.findByIdSondaAndFechaHoraGreaterThanAndFechaHoraLessThanEqualOrderByFechaHoraAscIdLecturaAsc(idSonda, desde, ahora, LIMITE_HISTORICO));
+        return puntosAcotados(lecturaRepository.proyectarHistorico(idSonda, desde, ahora, LIMITE_HISTORICO));
     }
 
     /** Fechas calendario inclusivas; no incluye registros futuros. */
@@ -137,15 +137,15 @@ public class SondaService {
     public List<LecturaPuntoDTO> historicoIntervalo(String idSonda, LocalDate desde, LocalDate hasta) {
         var intervalo = IntervaloAnalisis.validar(desde, hasta, LocalDateTime.now());
         buscar(idSonda);
-        return puntosAcotados(lecturaRepository.findIntervalo(List.of(idSonda), intervalo.inicio(), intervalo.fin(), intervalo.ahora(), LIMITE_HISTORICO));
+        return puntosAcotados(lecturaRepository.proyectarIntervalo(idSonda, intervalo.inicio(), intervalo.fin(), intervalo.ahora(), LIMITE_HISTORICO));
     }
 
     // Rechaza series excesivas sin truncar silenciosamente el reporte.
-    private List<LecturaPuntoDTO> puntosAcotados(List<Lectura> datos) {
+    private List<LecturaPuntoDTO> puntosAcotados(List<LecturaPuntoDTO> datos) {
         if (datos.size() > MAX_HISTORICO)
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "El periodo supera 20,000 lecturas. Selecciona un intervalo más corto.");
-        return datos.stream().map(l -> new LecturaPuntoDTO(l.getFechaHora(),
-            l.getProfundidadM() != null && Double.isFinite(l.getProfundidadM()) ? l.getProfundidadM() : null)).toList();
+        return datos.stream().map(p -> p.profundidadM() != null && !Double.isFinite(p.profundidadM())
+            ? new LecturaPuntoDTO(p.fechaHora(), null) : p).toList();
     }
 
     private Sonda buscar(String idSonda) {
