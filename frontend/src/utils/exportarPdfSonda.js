@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { puntosVisuales } from './puntosVisuales.js';
 import { metros } from './monitoreoSonda.js';
 import { NOTA_REPORTE } from './reporteSonda.js';
 
@@ -29,7 +30,7 @@ function grafica(doc, r) {
   }));
   doc.setDrawColor('#2E6E7E').setFillColor('#2E6E7E').setLineWidth(.5);
   let anterior = null;
-  for (const p of r.puntos) {
+  for (const p of puntosVisuales(r.puntos)) {
     if (!Number.isFinite(p.profundidadM)) { anterior = null; continue; }
     const punto = [px(p.tiempo), py(p.profundidadM)];
     if (anterior) doc.line(...anterior, ...punto);
@@ -71,6 +72,7 @@ export function generarPdfSonda(r) {
   doc.setFontSize(9).setTextColor(SECONDARY);
   doc.text('Variación = última menos primera lectura válida. Registros sin valor válido: ' + (r.puntos.length - r.resumen.cantidad), 16, 234, { maxWidth: 178 });
   doc.text(doc.splitTextToSize(NOTA_REPORTE, 178), 16, 244);
+  if (r.puntos.length > 2000) doc.text('Gráfica resumida; indicadores calculados con todos los registros.', 16, 260);
   doc.setDrawColor('#DCE6E5').line(16, 274, 194, 274);
   doc.setFontSize(8).text('Generado (UTC): ' + r.fechaGeneracion, 16, 280);
   doc.text('1 / 1', 194, 280, { align: 'right' });
