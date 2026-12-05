@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo, useState, useCallback } from 'react';
 import { useTheme } from './ThemeProvider.jsx';
 import { condicionSonda } from '../utils/filtrarSondas.js';
 import { etiquetaVigencia, fechaRegistrada } from '../utils/monitoreoSonda.js';
@@ -33,7 +33,9 @@ function LoadedMap({ sondas, onSelect }) {
   const { theme } = useTheme();
   const { isLoaded, loadError } = useJsApiLoader({ googleMapsApiKey: API_KEY });
   const [hoverId, setHover] = useState(null);
-  const hover = sondas.find(s => s.idSonda === hoverId);
+  const porId = useMemo(() => new Map(sondas.map(s => [s.idSonda, s])), [sondas]);
+  const hover = porId.get(hoverId);
+  const salir = useCallback(() => setHover(null), []);
 
   const mapOptions = useMemo(() => ({
     mapTypeId: 'roadmap', streetViewControl: false, fullscreenControl: false,
@@ -47,17 +49,25 @@ function LoadedMap({ sondas, onSelect }) {
     ] : [],
   }), [theme]);
 
+  // Reutiliza símbolos y marcadores cuando cambia únicamente el tooltip.
+  const iconos = useMemo(() => isLoaded ? Object.fromEntries(Object.entries(COLORES).map(([estado, fillColor]) => [estado, {
+    path: window.google.maps.SymbolPath.CIRCLE,
+    scale: 9, fillColor, fillOpacity: 1, strokeColor: '#FFFFFF', strokeWeight: 2,
+  }])) : null, [isLoaded]);
+  const marcadores = useMemo(() => iconos && sondas.map(s => {
+    const condicion = condicionSonda(s);
+    return <Marker key={s.idSonda}
+      position={{ lat: s.latitud, lng: s.longitud }}
+      icon={iconos[condicion]}
+      title={s.idSonda + " · " + (ESTADOS[condicion] ?? s.estado)}
+      onMouseOver={() => setHover(s.idSonda)}
+      onMouseOut={salir}
+      onClick={() => onSelect(s)} />;
+  }), [sondas, iconos, salir, onSelect]);
+  const opcionesInfo = useMemo(() => isLoaded ? {pixelOffset: new window.google.maps.Size(0, -12)} : null, [isLoaded]);
+
   if (loadError) return <div className="map-placeholder" role="alert">No se pudo cargar Google Maps.</div>;
   if (!isLoaded) return <div className="map-placeholder" role="status">Cargando mapa…</div>;
-
-  const icon = (sonda) => ({
-    path: window.google.maps.SymbolPath.CIRCLE,
-    scale: 9,
-    fillColor: COLORES[condicionSonda(sonda)],
-    fillOpacity: 1,
-    strokeColor: '#FFFFFF',
-    strokeWeight: 2,
-  });
 
   return (
     <GoogleMap
@@ -66,20 +76,10 @@ function LoadedMap({ sondas, onSelect }) {
       zoom={10}
       options={mapOptions}
     >
-      {sondas.map((s) => (
-        <Marker
-          key={s.idSonda}
-          position={{ lat: s.latitud, lng: s.longitud }}
-          icon={icon(s)}
-          title={s.idSonda + " · " + (ESTADOS[condicionSonda(s)] ?? s.estado)}
-          onMouseOver={() => setHover(s.idSonda)}
-          onMouseOut={() => setHover(null)}
-          onClick={() => onSelect(s)}
-        />
-      ))}
+      {marcadores}
 
       {hover && (
-        <InfoWindow position={{ lat: hover.latitud, lng: hover.longitud }} options={{ pixelOffset: new window.google.maps.Size(0, -12) }}>
+        <InfoWindow position={{ lat: hover.latitud, lng: hover.longitud }} options={opcionesInfo}>
           <div className="info-window">
             <strong>{hover.idSonda}</strong>
             <div>Cuadrante: {hover.cuadrante}</div>
