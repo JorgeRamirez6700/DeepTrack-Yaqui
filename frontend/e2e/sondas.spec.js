@@ -378,3 +378,31 @@ test('centro de alertas consulta criterios e historial autenticado', async ({pag
   await page.getByLabel('Sonda del historial').selectOption('SN-YQ-012');
   await expect(page.getByText(/mediciones críticas o de advertencia/)).toBeVisible();
 });
+
+test('calidad de datos y salud del sistema con permisos y recuperación', async ({page}) => {
+  const errores=[];
+  page.on('pageerror',e=>errores.push(e.message));
+  await login(page);
+  await page.getByRole('button',{name:'Calidad de datos',exact:true}).click();
+  const calidad=page.getByRole('region',{name:'Calidad de datos',exact:true});
+  await expect(calidad.getByText('Sondas activas',{exact:true})).toBeVisible();
+  await expect(calidad.getByText('Fechas ausentes',{exact:true}).or(calidad.getByText('Fecha ausente',{exact:true}))).toBeVisible();
+  await page.getByRole('button',{name:'Salud del sistema',exact:true}).click();
+  const salud=page.getByRole('region',{name:'Salud del sistema',exact:true});
+  await expect(salud.getByText('Disponible',{exact:true})).toBeVisible();
+  await page.route('**/api/salud/lista',route=>route.fulfill({status:503,json:{estado:'NO_DISPONIBLE'}}));
+  await salud.getByRole('button',{name:'Comprobar nuevamente'}).click();
+  await expect(salud.getByText('No disponible',{exact:true})).toBeVisible();
+  await page.unroute('**/api/salud/lista');
+  await salud.getByRole('button',{name:'Comprobar nuevamente'}).click();
+  await expect(salud.getByText('Disponible',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Cerrar sesión',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Iniciar sesión',exact:true})).toBeVisible();
+  expect((await page.request.get('/api/sondas')).status()).toBe(401);
+  await login(page,'analista','analista123');
+  await expect(page.getByRole('button',{name:'Salud del sistema',exact:true})).toHaveCount(0);
+  expect((await page.request.get('/api/salud/lista')).status()).toBe(403);
+  await page.getByRole('button',{name:'Calidad de datos',exact:true}).click();
+  await expect(page.getByRole('region',{name:'Calidad de datos',exact:true})).toBeVisible();
+  expect(errores).toEqual([]);
+});
