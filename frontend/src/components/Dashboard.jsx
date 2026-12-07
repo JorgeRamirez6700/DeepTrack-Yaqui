@@ -16,6 +16,7 @@ import CambioPassword from './CambioPassword.jsx';
 import { ThemeSelector } from './ThemeProvider.jsx';
 import { useDialog } from './useDialog.js';
 
+const SaludPanel = lazy(() => import('./SaludPanel.jsx'));
 const CalidadPanel = lazy(() => import('./CalidadPanel.jsx'));
 const AlertasPanel = lazy(() => import('./AlertasPanel.jsx'));
 const PAGES = [
@@ -42,7 +43,7 @@ export default function Dashboard({ user, onLogout }) {
   const fuenteReporte = capacidades ? (capacidades.laboratorio ? 'DATOS SINTÉTICOS DE LABORATORIO' : capacidades.institucional ? 'Datos institucionales' : 'DATOS FICTICIOS DE DESARROLLO') : 'Fuente sin confirmar';
   const fuente = capacidades ? (capacidades.laboratorio ? 'Laboratorio SQL Server' : capacidades.institucional ? 'Datos institucionales' : 'Datos de desarrollo') : 'Fuente sin confirmar';
   const canManage = capacidades?.escrituraSondas === true && ['ADMINISTRADOR', 'ANALISTA'].includes(user.rol);
-  const pages = PAGES.concat(user.rol === 'ADMINISTRADOR' ? [{ id:'usuarios', icon:'♙', title:'Usuarios', subtitle:'Administración de cuentas y permisos' }, { id:'auditoria', icon:'▤', title:'Auditoría', subtitle:'Trazabilidad de accesos y cambios' }] : []);
+  const pages = PAGES.concat(user.rol === 'ADMINISTRADOR' ? [{ id:'usuarios', icon:'♙', title:'Usuarios', subtitle:'Administración de cuentas y permisos' }, { id:'auditoria', icon:'▤', title:'Auditoría', subtitle:'Trazabilidad de accesos y cambios' }, { id:'salud', icon:'+', title:'Salud del sistema', subtitle:'Disponibilidad del servicio y base de datos' }] : []);
   const [page, setPage] = useState(() => pages.some(p => p.id === location.hash.slice(1)) ? location.hash.slice(1) : 'inicio');
   const mainRef = useRef(null);
   const menuRef = useRef(null);
@@ -241,7 +242,7 @@ export default function Dashboard({ user, onLogout }) {
             )}
           </div>
 
-          {!['configuracion','usuarios','auditoria'].includes(page) && <div className="refresh-row"><span role="status">{loading ? 'Actualizando sondas…' : lastUpdate ? `Sondas: última consulta ${lastUpdate.toLocaleTimeString('es-MX')}${loadError ? ' (datos anteriores)' : ''}` : 'Sin datos cargados'}</span><button type="button" className="btn-small" disabled={loading} onClick={cargar}>↻ Actualizar datos</button></div>}
+          {!['configuracion','usuarios','auditoria','salud'].includes(page) && <div className="refresh-row"><span role="status">{loading ? 'Actualizando sondas…' : lastUpdate ? `Sondas: última consulta ${lastUpdate.toLocaleTimeString('es-MX')}${loadError ? ' (datos anteriores)' : ''}` : 'Sin datos cargados'}</span><button type="button" className="btn-small" disabled={loading} onClick={cargar}>↻ Actualizar datos</button></div>}
           {errorCapacidades && <div className="error-msg banner" role="alert">No se pudo verificar la fuente de datos. Las modificaciones y exportaciones quedan deshabilitadas. <button className="btn-small" onClick={() => setReintentoCapacidades(n=>n+1)}>Reintentar configuración</button></div>}
           {loadError && <div className="error-msg banner" role="alert">
             No se pudieron cargar las sondas: {loadError}. ¿Está funcionando el backend?
@@ -283,6 +284,7 @@ export default function Dashboard({ user, onLogout }) {
 
           {page === 'usuarios' && user.rol === 'ADMINISTRADOR' && <ModuloSeguro fallback={<div className="app-loading" role="status">Cargando usuarios…</div>}><UsuariosPanel currentUser={user.usuario} /></ModuloSeguro>}
           {page === 'auditoria' && user.rol === 'ADMINISTRADOR' && <ModuloSeguro fallback={<div className="app-loading" role="status">Cargando auditoría…</div>}><AuditoriaPanel /></ModuloSeguro>}
+          {page === 'salud' && user.rol === 'ADMINISTRADOR' && <ModuloSeguro fallback={<p role="status">Cargando salud…</p>}><SaludPanel /></ModuloSeguro>}
           {page === 'configuracion' && (<>
             <CambioPassword />
             <section className="settings-card">

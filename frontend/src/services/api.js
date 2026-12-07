@@ -1,7 +1,14 @@
+import { conPlazo } from './plazoConsulta.js';
 // Cliente REST con sesión HttpOnly.
 const BASE = import.meta.env.VITE_API_URL || '';
 
-async function request(path, options = {}) {
+function request(path, options = {}) {
+  const method = (options.method || 'GET').toUpperCase();
+  if (!['GET', 'HEAD'].includes(method)) return ejecutar(path, options);
+  return conPlazo(signal => ejecutar(path, {...options, signal}), options.signal, 20000);
+}
+
+async function ejecutar(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
   const headers = { 'Content-Type': 'application/json', ...options.headers };
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
@@ -37,13 +44,16 @@ async function request(path, options = {}) {
     error.status = res.status;
     throw error;
   }
-  return res.status === 204 ? null : res.json();
+  const datos = res.status === 204 ? null : await res.json();
+  options.signal?.throwIfAborted();
+  return datos;
 }
 
 export const api = {
   login: (usuario, password) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify({ usuario, password }) }),
   me: () => request('/auth/me'),
+  salud: signal => request('/salud/lista', {signal}),
   logout: () => request('/auth/logout', { method: 'POST' }),
   criteriosAlertas: signal => request('/alertas/criterios', {signal}),
   historialAlertas: (id, signal) => request(`/alertas/${encodeURIComponent(id)}/historial`, {signal}),
