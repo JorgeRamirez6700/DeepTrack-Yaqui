@@ -60,3 +60,9 @@ test('no une huecos ni pierde transiciones con reducción', () => {
   const cortos=p.slice(0,4);
   assert.equal(puntosVisuales(cortos,8),cortos);
 });
+
+test('valores finitos extremos no producen indicadores infinitos', () => {
+  const r = resumenHistorico([{profundidadM:Number.MAX_VALUE},{profundidadM:-Number.MAX_VALUE}]);
+  assert.equal(r.promedio,0); assert.equal(r.variacion,null);
+  assert.equal(r.cantidad,2);
+});

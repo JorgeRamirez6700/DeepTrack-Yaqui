@@ -44,11 +44,15 @@ export function resumenHistorico(puntos) {
     cantidad++;
     minimo = Math.min(minimo, v);
     maximo = Math.max(maximo, v);
-    promedio += (v - promedio) / cantidad;
+    const diferencia = v - promedio;
+    promedio = Number.isFinite(diferencia) ? promedio + diferencia / cantidad
+      : promedio * ((cantidad - 1) / cantidad) + v / cantidad;
   }
+  const variacion = cantidad > 1 ? ultima - primera : null;
   return {
     cantidad, minimo: cantidad ? minimo : null, maximo: cantidad ? maximo : null,
-    promedio: cantidad ? promedio : null, variacion: cantidad > 1 ? ultima - primera : null,
+    promedio: cantidad && Number.isFinite(promedio) ? promedio : null,
+    variacion: Number.isFinite(variacion) ? variacion : null,
   };
 }
 

@@ -1,3 +1,4 @@
+import { useGuardiaExportacion } from './useGuardiaExportacion.js';
 import { useDialog } from './useDialog.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -17,7 +18,7 @@ function etiquetaEje(t, rango) {
     : { timeZone: 'UTC', day: '2-digit', month: 'short', ...(rango === 'anio' ? { year: '2-digit' } : {}) });
 }
 
-export default function TrendModal({ sonda, onClose, revision = 0, laboratorio = false, fuenteConfirmada = true, fuente = laboratorio ? 'DATOS SINTÉTICOS DE LABORATORIO' : 'Fuente sin confirmar' }) {
+export default function TrendModal({ sonda, onClose, revision = 0, laboratorio = false, fuenteConfirmada = true, usuario = null, fuente = laboratorio ? 'DATOS SINTÉTICOS DE LABORATORIO' : 'Fuente sin confirmar' }) {
   const { theme } = useTheme();
   const dialogRef = useRef(null);
   const bloqueoExportacion = useRef(false);
@@ -56,12 +57,12 @@ export default function TrendModal({ sonda, onClose, revision = 0, laboratorio =
     setIntervalo(null);
     setRango(nuevo);
   };
-  const fuenteActual = useRef(fuente);
-  fuenteActual.current = fuente;
+  const guardia = useGuardiaExportacion([id, rango, revision, intervalo, fuente, fuenteConfirmada, usuario]);
   const puedeExportar = estado === 'ok' && resumen.cantidad > 0 && !exportando && fuenteConfirmada;
 
   async function exportar(formato) {
     if (!puedeExportar || bloqueoExportacion.current) return;
+    const ticket = guardia.ticket();
     bloqueoExportacion.current = true;
     setExportando(formato);
     setErrorExportacion('');
@@ -70,13 +71,16 @@ export default function TrendModal({ sonda, onClose, revision = 0, laboratorio =
       const blob = formato === 'pdf'
         ? (await import('../utils/exportarPdfSonda.js')).generarPdfSonda(reporte)
         : await (await import('../utils/exportarExcelSonda.js')).generarExcelSonda(reporte);
-      if (fuenteActual.current !== reporte.fuente) throw new Error('La fuente de datos cambió.');
+      if (!guardia.vigente(ticket)) return;
+      const cuenta = await api.me();
+      if (!guardia.vigente(ticket)) return;
+      if (usuario && cuenta.usuario !== usuario) throw new Error('La sesión cambió.');
       descargarBlob(blob, reporte.nombre + (formato === 'pdf' ? '.pdf' : '.xlsx'));
     } catch {
-      setErrorExportacion('No se pudo generar el archivo. Intenta nuevamente.');
+      if (guardia.vigente(ticket)) setErrorExportacion('No se pudo generar el archivo. Intenta nuevamente.');
     } finally {
       bloqueoExportacion.current = false;
-      setExportando('');
+      if (guardia.activa()) setExportando('');
     }
   }
 

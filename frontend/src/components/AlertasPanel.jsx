@@ -17,7 +17,7 @@ export default function AlertasPanel({ sondas, revision, cargando, onTrend }) {
   const filas = useMemo(() => sondas.map(s => ({ ...s, condicion: condicionSonda(s) }))
     .sort((a,b) => PRIORIDAD[a.condicion] - PRIORIDAD[b.condicion] || a.idSonda.localeCompare(b.idSonda)), [sondas]);
   const visibles = filas.filter(s => filtro === 'all' || (filtro === 'atencion'
-    ? ['alert','warning','unassessed','missing'].includes(s.condicion) || (s.estado === 'ACTIVA' && s.vigenciaLectura === 'ATRASADA')
+    ? ['alert','warning','unassessed','missing'].includes(s.condicion) || (s.estado === 'ACTIVA' && ['ATRASADA','FECHA_FUTURA'].includes(s.vigenciaLectura))
     : s.condicion === filtro));
   const actual = historial?.id === id && historial?.revision === revision && historial?.reintento === reintento ? historial.datos : null;
   const fallo = errorHistorial?.id === id && errorHistorial?.revision === revision && errorHistorial?.reintento === reintento ? errorHistorial.mensaje : '';
