@@ -1,6 +1,6 @@
 # DeepTrack Yaqui — Guía rápida de pruebas
 
-Rama `dev` · Iteración 0.37. Para empezar se utiliza H2 con datos ficticios. No necesitas instalar SQL Server.
+Rama `dev` · Iteración 0.38. Para empezar se utiliza H2 con datos ficticios. No necesitas instalar SQL Server.
 
 ## 1. Requisitos
 

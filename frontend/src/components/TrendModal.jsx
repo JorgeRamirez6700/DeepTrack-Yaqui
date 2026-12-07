@@ -45,7 +45,7 @@ export default function TrendModal({ sonda, onClose, revision = 0, laboratorio =
         if (activo) setResultado({ id, rango, revision, intervalo, estado: 'ok', datos: prepararHistorico(d) });
       })
       .catch(err => {
-        if (activo) setResultado({ id, rango, revision, intervalo, estado: 'error', datos: [], mensaje: err.status === 422 ? err.message : null });
+        if (activo) setResultado({ id, rango, revision, intervalo, estado: 'error', datos: [], mensaje: err.status === 422 || err.code === 'TIEMPO_AGOTADO' ? err.message : null });
       });
     return () => { activo = false; control.abort(); };
   }, [id, rango, revision, intervalo]);

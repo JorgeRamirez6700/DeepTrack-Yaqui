@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { api } from '../services/api.js';
 import { ThemeSelector } from './ThemeProvider.jsx';
 
@@ -7,14 +7,16 @@ export default function LoginForm({ onLogin }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const bloqueo = useRef(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (loading) return;
+    if (bloqueo.current) return;
     if (!usuario.trim() || !password.trim()) {
       setError('Ingresa usuario y contraseña para continuar.');
       return;
     }
+    bloqueo.current = true;
     setError('');
     setLoading(true);
     try {
@@ -23,6 +25,7 @@ export default function LoginForm({ onLogin }) {
     } catch (err) {
       setError(err.message);
     } finally {
+      bloqueo.current = false;
       setLoading(false);
     }
   };
