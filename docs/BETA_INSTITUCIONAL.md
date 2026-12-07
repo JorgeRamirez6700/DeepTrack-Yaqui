@@ -1,4 +1,4 @@
-# Beta institucional — puerta de aceptación (0.39)
+# Beta institucional — puerta de aceptación (0.90.0-beta.1)
 
 No es autorización de despliegue. Cada criterio requiere responsable, evidencia y aprobación. No usar datos ni credenciales reales en GitHub Actions.
 
@@ -34,3 +34,5 @@ Consultar [protocolo de medición](RENDIMIENTO_QA.md). No utilizar reducción de
 
 ## Regresión básica pre-beta
 Ver [QA_PRE_BETA.md](QA_PRE_BETA.md). La comprobación de salud es manual y administrativa. El panel de calidad analiza últimas mediciones; no certifica el histórico. El plazo de cliente de 20 s no es el objetivo de rendimiento ni cancela necesariamente SQL.
+
+La beta técnica 0.90.0-beta.1 no equivale a la aprobación de esta puerta institucional. No habilitar `prod` antes de completar los criterios.

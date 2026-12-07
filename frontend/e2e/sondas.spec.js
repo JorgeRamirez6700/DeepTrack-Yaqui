@@ -396,13 +396,42 @@ test('calidad de datos y salud del sistema con permisos y recuperación', async 
   await page.unroute('**/api/salud/lista');
   await salud.getByRole('button',{name:'Comprobar nuevamente'}).click();
   await expect(salud.getByText('Disponible',{exact:true})).toBeVisible();
+  const usuario = 'qa-beta-salud-' + Date.now();
+  const clave = 'Frase exclusiva de QA 2026';
+  const csrfRes = await page.request.get('/api/auth/csrf');
+  expect(csrfRes.ok()).toBeTruthy();
+  const csrf = await csrfRes.json();
+  const alta = await page.request.post('/api/usuarios', {
+    headers: {[csrf.headerName]: csrf.token},
+    data: {nombreCompleto:'QA Salud',usuarioLogin:usuario,password:clave,rol:'ANALISTA'}
+  });
+  expect(alta.status()).toBe(201);
   await page.getByRole('button',{name:'Cerrar sesión',exact:true}).click();
   await expect(page.getByRole('button',{name:'Iniciar sesión',exact:true})).toBeVisible();
   expect((await page.request.get('/api/sondas')).status()).toBe(401);
-  await login(page,'analista','analista123');
+  await login(page,usuario,clave);
   await expect(page.getByRole('button',{name:'Salud del sistema',exact:true})).toHaveCount(0);
   expect((await page.request.get('/api/salud/lista')).status()).toBe(403);
   await page.getByRole('button',{name:'Calidad de datos',exact:true}).click();
   await expect(page.getByRole('region',{name:'Calidad de datos',exact:true})).toBeVisible();
   expect(errores).toEqual([]);
+});
+
+test('sonda con coordenadas incorrectas permanece en lista y calidad', async ({page})=>{
+  await page.route('**/api/sondas',async route=>{
+    if(route.request().method()!=='GET') return route.continue();
+    const res=await route.fetch();
+    if(!res.ok()) return route.fulfill({response:res});
+    const sondas=await res.json();
+    const original=sondas.find(s=>s.idSonda==='SN-YQ-012');
+    if(original) sondas.push({...original,idSonda:'QA-COORDENADAS',latitud:null,longitud:200});
+    await route.fulfill({response:res,json:sondas});
+  });
+  await login(page);
+  await abrirMapa(page);
+  await expect(fila(page,'QA-COORDENADAS')).toBeVisible();
+  await expect(page.getByText('1 sonda sin ubicación válida; no se muestra en el mapa.',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Calidad de datos',exact:true}).click();
+  const calidad=page.getByRole('region',{name:'Calidad de datos',exact:true});
+  await expect(calidad.getByRole('row').filter({hasText:'QA-COORDENADAS'})).toContainText('Coordenadas inválidas');
 });

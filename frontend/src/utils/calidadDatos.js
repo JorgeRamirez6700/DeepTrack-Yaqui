@@ -1,3 +1,9 @@
+// Valida coordenadas sin normalizar ubicaciones incorrectas.
+export function coordenadasValidas(s) {
+  return Number.isFinite(s.latitud) && Math.abs(s.latitud)<=90
+    && Number.isFinite(s.longitud) && Math.abs(s.longitud)<=180;
+}
+
 // Diagnóstico de la última medición, sin criterios hidrológicos inventados.
 export function calidadDatos(sondas) {
   const conteo = {activas:0, sinMedicion:0, sinValor:0, futura:0, atrasada:0, sinCriterio:0, sinFecha:0, coordenadas:0};
@@ -5,7 +11,7 @@ export function calidadDatos(sondas) {
   for (const s of sondas) {
     const motivos = [];
     const marcar = (clave, texto) => { conteo[clave]++; motivos.push(texto); };
-    if (!Number.isFinite(s.latitud) || Math.abs(s.latitud)>90 || !Number.isFinite(s.longitud) || Math.abs(s.longitud)>180)
+    if (!coordenadasValidas(s))
       marcar('coordenadas','Coordenadas inválidas');
     if (s.estado === 'ACTIVA') {
       conteo.activas++;

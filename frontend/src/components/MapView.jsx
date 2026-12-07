@@ -1,5 +1,6 @@
 import { memo, useMemo, useState, useCallback } from 'react';
 import { useTheme } from './ThemeProvider.jsx';
+import { coordenadasValidas } from '../utils/calidadDatos.js';
 import { condicionSonda } from '../utils/filtrarSondas.js';
 import { etiquetaVigencia, fechaRegistrada } from '../utils/monitoreoSonda.js';
 import { GoogleMap, InfoWindow, Marker, useJsApiLoader } from '@react-google-maps/api';
@@ -11,10 +12,12 @@ const COLORES = { inactive: '#81939b', missing: '#81939b', unassessed: '#81939b'
 const ESTADOS = { alert: 'Alerta — fuera de límites', warning: 'Advertencia', missing: 'Sin datos', unassessed: 'Sin evaluar', normal: 'Normal' };
 
 function MapView({ sondas, onSelect }) {
+  const ubicables = useMemo(() => sondas.filter(coordenadasValidas), [sondas]);
+  const omitidas = sondas.length - ubicables.length;
   return (
     <div className="map-wrap">
       {API_KEY ? (
-        <LoadedMap sondas={sondas} onSelect={onSelect} />
+        <LoadedMap sondas={ubicables} onSelect={onSelect} />
       ) : (
         <div className="map-placeholder" role="status">
           Falta la API Key de Google Maps.<br />
@@ -23,6 +26,7 @@ function MapView({ sondas, onSelect }) {
         </div>
       )}
       <div className="map-caption">Google Maps — Valle del Yaqui, Sonora</div>
+      {omitidas > 0 && <p className="valle-nota" role="status">{omitidas === 1 ? '1 sonda sin ubicación válida; no se muestra en el mapa.' : omitidas + ' sondas sin ubicación válida; no se muestran en el mapa.'}</p>}
     </div>
   );
 }

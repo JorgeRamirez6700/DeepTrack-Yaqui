@@ -1,6 +1,8 @@
 # DeepTrack Yaqui — Guía rápida de pruebas
 
-Rama `dev` · Iteración 0.39. Para empezar se utiliza H2 con datos ficticios. No necesitas instalar SQL Server.
+Rama `dev` · **0.90.0-beta.1 — Primera beta técnica**. Para empezar se utiliza H2 con datos ficticios. No necesitas instalar SQL Server.
+
+Beta para pruebas controladas, no para operación institucional. Consulta las [notas de versión](docs/BETA_1.md) y registra incidencias sin datos sensibles.
 
 ## 1. Requisitos
 
@@ -61,6 +63,7 @@ Solo se crean en una base nueva. Si cambias una contraseña, utiliza la nueva en
 - [ ] Históricos: gráficas, indicadores y fechas personalizadas.
 - [ ] Estadísticas: comparación entre sondas y cuadrantes.
 - [ ] Reportes: exportaciones PDF, Excel y CSV consolidado.
+- [ ] Calidad de datos, alertas y salud del sistema (solo administrador).
 - [ ] Seguridad: permisos por rol, cambio de contraseña y auditoría (solo administrador).
 - [ ] Fluidez, mensajes de error y adaptación a distintos tamaños de pantalla.
 
