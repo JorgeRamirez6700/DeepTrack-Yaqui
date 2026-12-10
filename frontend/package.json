@@ -8,8 +8,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.js",
-    "test:e2e": "playwright test",
-    "bench:historico": "node --expose-gc scripts/bench-historico.mjs"
+    "test:e2e": "playwright test --grep-invert \"calidad de datos y salud del sistema|sonda con coordenadas incorrectas\" && playwright test --grep \"calidad de datos y salud del sistema|sonda con coordenadas incorrectas\"",
+    "bench:historico": "node --expose-gc scripts/bench-historico.mjs",
+    "test:e2e:base": "playwright test --grep-invert \"calidad de datos y salud del sistema|sonda con coordenadas incorrectas\"",
+    "test:e2e:beta": "playwright test --grep \"calidad de datos y salud del sistema|sonda con coordenadas incorrectas\""
   },
   "dependencies": {
     "@react-google-maps/api": "^2.20.3",
