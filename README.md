@@ -71,7 +71,7 @@ El mapa requiere una clave autorizada de Google Maps JavaScript API y acceso a s
 
 ## Estado del proyecto
 
-DeepTrack Yaqui se encuentra en desarrollo y validación técnica. La rama `main` conserva las versiones integradas; `dev` contiene las entregas más recientes y la guía de pruebas.
+DeepTrack Yaqui se encuentra en desarrollo y validación técnica. La versión integrada es **0.91.0-beta.2 — Beta 2**, destinada a pruebas controladas. [Notas de versión](docs/BETA_2.md). La rama `main` conserva las versiones integradas; `dev` contiene las entregas más recientes y la guía de pruebas.
 
 La operación institucional requiere validar la integración real con SQL Server, Google Maps, la seguridad, el rendimiento y la aceptación de usuarios. No se recomienda el uso en producción hasta completar estas verificaciones.
 

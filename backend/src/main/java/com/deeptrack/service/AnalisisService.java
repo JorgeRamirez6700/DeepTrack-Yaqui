@@ -60,10 +60,10 @@ public class AnalisisService {
                 TreeMap::new, Collectors.toList()));
         List<AnalisisDTO.Cuadrante> cuadrantes = grupos.entrySet().stream().map(e -> {
             var datos = e.getValue().stream().map(s -> total.get(s.getIdSonda())).filter(Objects::nonNull).toList();
-            var media = datos.stream().mapToDouble(AgregadoLectura::promedio).average();
+            var media = NumerosEstadisticos.resumir(datos.stream().mapToDouble(AgregadoLectura::promedio));
             return new AnalisisDTO.Cuadrante(e.getKey(), e.getValue().size(), datos.size(),
                     datos.stream().mapToLong(AgregadoLectura::cantidad).sum(),
-                    media.isPresent() ? media.getAsDouble() : null);
+                    media.getCount() > 0 ? media.getAverage() : null);
         }).toList();
         return new AnalisisDTO(desde, hasta, series, cuadrantes);
     }

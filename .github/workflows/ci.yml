@@ -36,7 +36,7 @@ jobs:
         run: mvn --batch-mode --no-transfer-progress clean verify
 
   frontend:
-    name: Frontend - Node 20 / Vite
+    name: Frontend - Node 22 / Vite
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -44,16 +44,18 @@ jobs:
     steps:
       - name: Obtener codigo
         uses: actions/checkout@v4
-      - name: Configurar Node 20
+      - name: Configurar Node 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       - name: Instalar dependencias
         run: npm install --no-audit --no-fund
       - name: Pruebas frontend
         run: npm test
       - name: Compilar frontend
         run: npm run build
+      - name: Microbenchmark de históricos (sin umbrales de tiempo)
+        run: npm run bench:historico
       - name: Auditoria de dependencias npm
         run: npm audit --audit-level=high
 
@@ -73,10 +75,10 @@ jobs:
           java-version: '17'
           cache: maven
           cache-dependency-path: backend/pom.xml
-      - name: Configurar Node 20
+      - name: Configurar Node 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       - name: Instalar dependencias
         run: npm install --no-audit --no-fund
       - name: Instalar Chromium

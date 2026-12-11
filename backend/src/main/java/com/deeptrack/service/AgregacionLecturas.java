@@ -12,10 +12,16 @@ final class AgregacionLecturas {
 
     static List<AgregadoLectura> consultar(LecturaRepository repo, Collection<String> ids,
             LocalDateTime desde, LocalDateTime fin, LocalDateTime ahora, Grupo grupo) {
-        return LotesSondas.consultar(ids, lote -> switch (grupo) {
+        List<AgregadoLectura> datos = LotesSondas.consultar(ids, lote -> switch (grupo) {
             case SONDA -> repo.agregarPorSonda(lote, desde, fin, ahora, -Double.MAX_VALUE, Double.MAX_VALUE);
             case MES -> repo.agregarPorMes(lote, desde, fin, ahora, -Double.MAX_VALUE, Double.MAX_VALUE);
             case DIA -> repo.agregarPorDia(lote, desde, fin, ahora, -Double.MAX_VALUE, Double.MAX_VALUE);
         });
+        for (var a : datos) {
+            NumerosEstadisticos.finito(a.promedio());
+            NumerosEstadisticos.finito(a.minimo());
+            NumerosEstadisticos.finito(a.maximo());
+        }
+        return datos;
     }
 }

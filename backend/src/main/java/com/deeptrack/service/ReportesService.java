@@ -46,8 +46,7 @@ public class ReportesService {
                     stats == null ? null : round(stats.minimo()),
                     stats == null ? null : round(stats.maximo()));
             }).toList();
-        DoubleSummaryStatistics medias = grupos.values().stream()
-            .mapToDouble(AgregadoLectura::promedio).summaryStatistics();
+        var medias = NumerosEstadisticos.resumir(grupos.values().stream().mapToDouble(AgregadoLectura::promedio));
         return new ResumenMensualDTO(anio, mes, activas.size(), grupos.size(), datos.stream().mapToLong(AgregadoLectura::cantidad).sum(),
             medias.getCount() == 0 ? null : round(medias.getAverage()), detalles);
     }
@@ -67,8 +66,7 @@ public class ReportesService {
         for (int i = 0; i < meses; i++) {
             YearMonth mes = inicio.plusMonths(i);
             var porSonda = porMes.getOrDefault(mes, List.of());
-            DoubleSummaryStatistics medias = porSonda.stream()
-                .mapToDouble(AgregadoLectura::promedio).summaryStatistics();
+            var medias = NumerosEstadisticos.resumir(porSonda.stream().mapToDouble(AgregadoLectura::promedio));
             long n = porSonda.stream().mapToLong(AgregadoLectura::cantidad).sum();
             puntos.add(new PuntoMensualDTO(mes.toString(), porSonda.size(), n,
                 medias.getCount() == 0 ? null : round(medias.getAverage())));
@@ -92,6 +90,6 @@ public class ReportesService {
     }
 
     private static double round(double n) {
-        return Math.round(n * 100.0) / 100.0;
+        return NumerosEstadisticos.redondear(n);
     }
 }

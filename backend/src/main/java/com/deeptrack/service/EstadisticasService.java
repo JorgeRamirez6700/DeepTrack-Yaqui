@@ -14,7 +14,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.temporal.TemporalAdjusters;
-import java.util.DoubleSummaryStatistics;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -51,7 +50,7 @@ public class EstadisticasService {
 
         List<AgregadoLectura> porSonda = AgregacionLecturas.consultar(lecturas, idsActivos, desde, hasta,
                 ahora, AgregacionLecturas.Grupo.SONDA);
-        DoubleSummaryStatistics medias = porSonda.stream().mapToDouble(AgregadoLectura::promedio).summaryStatistics();
+        var medias = NumerosEstadisticos.resumir(porSonda.stream().mapToDouble(AgregadoLectura::promedio));
         long cantidad = porSonda.stream().mapToLong(AgregadoLectura::cantidad).sum();
 
         return new ResumenValleDTO(periodo, inicio, hoy,
@@ -62,6 +61,6 @@ public class EstadisticasService {
     }
 
     private static double redondear(double valor) {
-        return Math.round(valor * 100.0) / 100.0;
+        return NumerosEstadisticos.redondear(valor);
     }
 }
