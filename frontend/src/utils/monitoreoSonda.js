@@ -1,7 +1,12 @@
 // UTC conserva la hora registrada sin asignar zona al sensor.
 export function tiempoRegistrado(iso) {
-  if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(iso)) return NaN;
-  return Date.parse(iso + 'Z');
+  if (typeof iso !== 'string') return NaN;
+  const partes = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?$/.exec(iso);
+  if (!partes) return NaN;
+  const base = partes[1] + ':' + (partes[2] ?? '00');
+  const tiempo = Date.parse(base + '.' + (partes[3] ?? '').padEnd(3, '0').slice(0, 3) + 'Z');
+  // Rechaza fechas que Date.parse normaliza en lugar de validar.
+  return Number.isFinite(tiempo) && new Date(tiempo).toISOString().slice(0, 19) === base ? tiempo : NaN;
 }
 
 export function fechaRegistrada(iso) {
@@ -21,6 +26,11 @@ export function etiquetaVigencia(sonda) {
   return VIGENCIAS[sonda.vigenciaLectura] ?? 'Vigencia sin definir';
 }
 
+// Desempata por la fracción original, sin alterar el eje temporal en milisegundos.
+function fraccionRegistrada(iso) {
+  return Number((iso.split('.')[1] ?? '').padEnd(9, '0'));
+}
+
 export function prepararHistorico(lecturas) {
   return lecturas
     .map(p => ({
@@ -29,7 +39,8 @@ export function prepararHistorico(lecturas) {
       profundidadM: Number.isFinite(p.profundidadM) ? p.profundidadM : null,
     }))
     .filter(p => Number.isFinite(p.tiempo))
-    .sort((a, b) => a.tiempo - b.tiempo);
+    .sort((a, b) => a.tiempo - b.tiempo ||
+      fraccionRegistrada(a.fechaHora) - fraccionRegistrada(b.fechaHora));
 }
 
 /** Estadística descriptiva del periodo; la variación es última menos primera. */
