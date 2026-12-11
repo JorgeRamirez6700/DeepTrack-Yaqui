@@ -6,6 +6,7 @@ import { crearCargaVigente } from '../utils/cargaVigente.js';
 const MapView = lazy(() => import('./MapView.jsx'));
 import SondaPanel from './SondaPanel.jsx';
 import SondaForm from './SondaForm.jsx';
+import { permiteActualizacion } from '../utils/actualizacionSondas.js';
 const TrendModal = lazy(() => import('./TrendModal.jsx'));
 import ValleSummary from './ValleSummary.jsx';
 const ValleReports = lazy(() => import('./ValleReports.jsx'));
@@ -59,6 +60,7 @@ export default function Dashboard({ user, onLogout }) {
   const [sondas, setSondas] = useState([]);
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [autoActualizar, setAutoActualizar] = useState(false);
   const [revision, setRevision] = useState(0);
   const [lastUpdate, setLastUpdate] = useState(null);
   const [formState, setFormState] = useState(null);
@@ -116,21 +118,25 @@ export default function Dashboard({ user, onLogout }) {
     requestAnimationFrame(() => mainRef.current?.focus());
   };
 
-  const handleSave = async (data, editingId) => {
-    if (editingId) await api.actualizarSonda(editingId, data);
+  const handleSave = async (data, editingId, revisionEdicion) => {
+    if (editingId) {
+      if (!revisionEdicion) throw new Error('Actualiza los datos antes de editar esta sonda.');
+      await api.actualizarSonda(editingId, data, revisionEdicion);
+    }
     else await api.crearSonda(data);
     setFormState(null);
     setNotice({ text: 'Sonda guardada correctamente', error: false });
     await cargar();
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (id, revisionEdicion) => {
     if (retiroEnCurso.current) return false;
     if (!window.confirm(`¿Retirar la sonda ${id}? Su información y sus lecturas históricas se conservarán. Podrás reactivarla desde Editar.`)) return false;
     retiroEnCurso.current = true;
     setRetirando(true);
     try {
-      await api.eliminarSonda(id);
+      if (!revisionEdicion) throw new Error('Actualiza los datos antes de retirar esta sonda.');
+      await api.eliminarSonda(id, revisionEdicion);
       setFormState(null);
       setNotice({ text: 'Sonda retirada. Su historial permanece disponible.', error: false });
       await cargar();
@@ -143,6 +149,15 @@ export default function Dashboard({ user, onLogout }) {
       setRetirando(false);
     }
   };
+
+  useEffect(() => {
+    if (!autoActualizar) return;
+    const timer = setInterval(() => {
+      if (permiteActualizacion({pagina:page, visible:document.visibilityState === 'visible',
+        cargando:loading, modal:Boolean(formState || trendSonda), retirando})) cargar();
+    }, 60000);
+    return () => clearInterval(timer);
+  }, [autoActualizar, page, loading, formState, trendSonda, retirando, cargar]);
 
   const activa = pages.find((item) => item.id === page) || pages[0];
   const { activas, alertas, atrasadas, advertencias } = useMemo(() => {
@@ -190,7 +205,7 @@ export default function Dashboard({ user, onLogout }) {
       <aside ref={sidebarRef} id="app-navigation" className={`app-sidebar${mobileMenu ? ' mobile-open' : ''}`} role={mobileMenu ? 'dialog' : undefined} aria-modal={mobileMenu ? true : undefined} tabIndex={-1} aria-label="Navegación principal">
         <div className="sidebar-brand">
           <span className="brand-symbol" aria-hidden="true">≈</span>
-          <span className="brand-label"><strong>DeepTrack</strong><small>VALLE DEL YAQUI · BETA 2</small></span>
+          <span className="brand-label"><strong>DeepTrack</strong><small>VALLE DEL YAQUI · BETA 5</small></span>
           {mobileMenu && <button type="button" className="mobile-nav-close btn-small" aria-label="Cerrar navegación" onClick={() => setMobileMenu(false)}>×</button>}
           <button type="button" className="sidebar-collapse" onClick={() => setCollapsed(!collapsed)}
             aria-label={collapsed ? 'Expandir barra lateral' : 'Plegar barra lateral'}
@@ -242,7 +257,7 @@ export default function Dashboard({ user, onLogout }) {
             )}
           </div>
 
-          {!['configuracion','usuarios','auditoria','salud'].includes(page) && <div className="refresh-row"><span role="status">{loading ? 'Actualizando sondas…' : lastUpdate ? `Sondas: última consulta ${lastUpdate.toLocaleTimeString('es-MX')}${loadError ? ' (datos anteriores)' : ''}` : 'Sin datos cargados'}</span><button type="button" className="btn-small" disabled={loading} onClick={cargar}>↻ Actualizar datos</button></div>}
+          {!['configuracion','usuarios','auditoria','salud'].includes(page) && <div className="refresh-row"><span role="status">{loading ? 'Actualizando sondas…' : lastUpdate ? `Sondas: última consulta ${lastUpdate.toLocaleTimeString('es-MX')}${loadError ? ' (datos anteriores)' : ''}` : 'Sin datos cargados'}</span><button type="button" className="btn-small" disabled={loading} onClick={cargar}>↻ Actualizar datos</button><label className="users-note"><input type="checkbox" checked={autoActualizar} onChange={e => setAutoActualizar(e.target.checked)} /> Actualización automática (1 min, mapa e inicio)</label></div>}
           {errorCapacidades && <div className="error-msg banner" role="alert">No se pudo verificar la fuente de datos. Las modificaciones y exportaciones quedan deshabilitadas. <button className="btn-small" onClick={() => setReintentoCapacidades(n=>n+1)}>Reintentar configuración</button></div>}
           {loadError && <div className="error-msg banner" role="alert">
             No se pudieron cargar las sondas: {loadError}. ¿Está funcionando el backend?

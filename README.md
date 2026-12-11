@@ -1,15 +1,15 @@
 # DeepTrack Yaqui — Guía rápida de pruebas
 
-Rama `dev` · **0.91.0-beta.2 — Segunda beta técnica**. Para empezar se utiliza H2 con datos ficticios. No necesitas instalar SQL Server.
+Rama `dev` · **0.94.0-beta.5 — Quinta beta técnica (bloque 0.92–0.94)**. Para empezar se utiliza H2 con datos ficticios. No necesitas instalar SQL Server.
 
-Beta para pruebas controladas, no para operación institucional. Consulta las [notas de versión](docs/BETA_2.md) y registra incidencias sin datos sensibles.
+Beta para pruebas controladas, no para operación institucional. Consulta las [notas de versión](docs/BETA_5.md) y registra incidencias sin datos sensibles.
 
 ## 1. Requisitos
 
 - Git
 - Java JDK 17
 - Apache Maven 3.9+
-- Node.js 22.12 o superior, con npm
+- Node.js 22.12+ (rama 22) o una rama compatible desde 24, con npm
 
 ## 2. Descargar el proyecto
 
@@ -80,3 +80,5 @@ No utilices bases institucionales ni el perfil `prod` para las pruebas locales.
 Para preparar la beta consulta [lista de aceptación institucional](docs/BETA_INSTITUCIONAL.md). No habilites producción hasta completar los criterios bloqueantes.
 
 Para medir recursos: `npm run bench:historico` en frontend (microbenchmark sintético) y [protocolo de rendimiento](docs/RENDIMIENTO_QA.md).
+
+La actualización automática es opcional y se pausa fuera de inicio/mapa, con pestaña oculta o diálogo abierto. CI conserva el lockfile de la ejecución como artefacto; hasta incorporarlo a Git, las resoluciones entre ejecuciones pueden variar.

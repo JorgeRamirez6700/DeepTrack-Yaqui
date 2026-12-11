@@ -49,6 +49,9 @@ async function ejecutar(path, options = {}) {
   return datos;
 }
 
+const rutaSonda = (id, revision) => '/sondas/' + encodeURIComponent(id)
+  + (revision == null ? '' : '?' + new URLSearchParams({revision}));
+
 export const api = {
   login: (usuario, password) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify({ usuario, password }) }),
@@ -63,9 +66,9 @@ export const api = {
   tendenciaValle: (meses = 12, signal) => request(`/reportes/tendencia?meses=${meses}`, {signal}),
   reporteMensual: (anio, mes, signal) => request(`/reportes/mensual?anio=${anio}&mes=${mes}`, {signal}),
   crearSonda: (data) => request('/sondas', { method: 'POST', body: JSON.stringify(data) }),
-  actualizarSonda: (id, data) =>
-    request(`/sondas/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(data) }),
-  eliminarSonda: (id) => request(`/sondas/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  actualizarSonda: (id, data, revision) =>
+    request(rutaSonda(id, revision), { method: 'PUT', body: JSON.stringify(data) }),
+  eliminarSonda: (id, revision) => request(rutaSonda(id, revision), { method: 'DELETE' }),
   historico: (id, rango, signal) =>
     request(`/sondas/${encodeURIComponent(id)}/historico?rango=${encodeURIComponent(rango)}`, {signal}),
   historicoIntervalo: (id, { desde, hasta }, signal) =>
