@@ -1,6 +1,6 @@
 # DeepTrack Yaqui — Guía rápida de pruebas
 
-Rama `dev` · **0.94.0-beta.5 — Quinta beta técnica (bloque 0.92–0.94)**. Para empezar se utiliza H2 con datos ficticios. No necesitas instalar SQL Server.
+Rama `dev` · **0.95.0-beta.6 — Sexta beta técnica**. Para empezar se utiliza H2 con datos ficticios. No necesitas instalar SQL Server.
 
 Beta para pruebas controladas, no para operación institucional. Consulta las [notas de versión](docs/BETA_5.md) y registra incidencias sin datos sensibles.
 

@@ -205,7 +205,7 @@ export default function Dashboard({ user, onLogout }) {
       <aside ref={sidebarRef} id="app-navigation" className={`app-sidebar${mobileMenu ? ' mobile-open' : ''}`} role={mobileMenu ? 'dialog' : undefined} aria-modal={mobileMenu ? true : undefined} tabIndex={-1} aria-label="Navegación principal">
         <div className="sidebar-brand">
           <span className="brand-symbol" aria-hidden="true">≈</span>
-          <span className="brand-label"><strong>DeepTrack</strong><small>VALLE DEL YAQUI · BETA 5</small></span>
+          <span className="brand-label"><strong>DeepTrack</strong><small>VALLE DEL YAQUI · BETA 6</small></span>
           {mobileMenu && <button type="button" className="mobile-nav-close btn-small" aria-label="Cerrar navegación" onClick={() => setMobileMenu(false)}>×</button>}
           <button type="button" className="sidebar-collapse" onClick={() => setCollapsed(!collapsed)}
             aria-label={collapsed ? 'Expandir barra lateral' : 'Plegar barra lateral'}
