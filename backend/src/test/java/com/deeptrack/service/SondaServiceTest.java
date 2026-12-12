@@ -117,7 +117,7 @@ class SondaServiceTest {
     @Test
     void retiroLogicoPreservaLecturasYRegistro() {
         Sonda s = sonda("SN-RET");
-        when(sondaRepository.findById("SN-RET")).thenReturn(Optional.of(s));
+        when(sondaRepository.bloquearPorId("SN-RET")).thenReturn(Optional.of(s));
         service.eliminar("SN-RET");
         assertEquals("RETIRADA", s.getEstado());
         verify(sondaRepository).save(s);
@@ -129,10 +129,35 @@ class SondaServiceTest {
     void noPermiteRetirarDosVeces() {
         Sonda s = sonda("SN-RET");
         s.setEstado("RETIRADA");
-        when(sondaRepository.findById("SN-RET")).thenReturn(Optional.of(s));
+        when(sondaRepository.bloquearPorId("SN-RET")).thenReturn(Optional.of(s));
         assertEquals(409, assertThrows(ApiException.class,
             () -> service.eliminar("SN-RET")).getStatus().value());
         org.mockito.Mockito.verify(sondaRepository, org.mockito.Mockito.never()).save(any());
+    }
+
+    @Test
+    void rechazaEdicionYRetiroConRevisionObsoleta() {
+        var s = sonda("SN-RET");
+        String anterior = RevisionSonda.calcular(s);
+        s.setCuadrante("A2");
+        when(sondaRepository.bloquearPorId("SN-RET")).thenReturn(Optional.of(s));
+        var req = new com.deeptrack.dto.SondaRequest("SN-RET", "B3", 27.35, -110.02, "ACTIVA", 18.0);
+        assertEquals(409, assertThrows(ApiException.class, () -> service.actualizar("SN-RET", req, anterior)).getStatus().value());
+        assertEquals(409, assertThrows(ApiException.class, () -> service.eliminar("SN-RET", anterior)).getStatus().value());
+        assertEquals("A2", s.getCuadrante());
+        org.mockito.Mockito.verify(sondaRepository, org.mockito.Mockito.never()).save(any());
+        org.mockito.Mockito.verifyNoInteractions(lecturaRepository);
+    }
+
+    @Test
+    void aceptaRevisionVigenteYLaActualizaAlCambiarMetadatos() {
+        var s = sonda("SN-RET");
+        String anterior = RevisionSonda.calcular(s);
+        when(sondaRepository.bloquearPorId("SN-RET")).thenReturn(Optional.of(s));
+        var req = new com.deeptrack.dto.SondaRequest("SN-RET", "A2", 27.35, -110.02, "ACTIVA", null);
+        var dto = service.actualizar("SN-RET", req, anterior);
+        assertEquals("A2", dto.cuadrante());
+        assertNotEquals(anterior, dto.revisionEdicion());
     }
 
     @Test
@@ -158,7 +183,7 @@ class SondaServiceTest {
     void noRegistraNuevaLecturaEnSondaRetirada() {
         Sonda s = sonda("SN-RET");
         s.setEstado("RETIRADA");
-        when(sondaRepository.findById("SN-RET")).thenReturn(Optional.of(s));
+        when(sondaRepository.bloquearPorId("SN-RET")).thenReturn(Optional.of(s));
         var req = new com.deeptrack.dto.SondaRequest("SN-RET", "B3", 27.35, -110.02, "RETIRADA", 18.0);
         assertEquals(400, assertThrows(ApiException.class,
             () -> service.actualizar("SN-RET", req)).getStatus().value());
@@ -169,7 +194,7 @@ class SondaServiceTest {
     void reactivacionNoEliminaHistorial() {
         Sonda s = sonda("SN-RET");
         s.setEstado("RETIRADA");
-        when(sondaRepository.findById("SN-RET")).thenReturn(Optional.of(s));
+        when(sondaRepository.bloquearPorId("SN-RET")).thenReturn(Optional.of(s));
         when(lecturaRepository.findFirstByIdSondaOrderByFechaHoraDescIdLecturaDesc("SN-RET"))
             .thenReturn(Optional.of(new Lectura("SN-RET", 12.0, LocalDateTime.now().minusDays(2))));
         var req = new com.deeptrack.dto.SondaRequest("SN-RET", "B3", 27.35, -110.02, "ACTIVA", null);

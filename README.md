@@ -52,7 +52,7 @@ No requiere instalar Java, Node.js ni una base de datos en el equipo del usuario
 | Almacenamiento libre | 10 GB | 20 GB en SSD |
 | Java | JDK 17 | JDK 17 actualizado |
 | Apache Maven | 3.9 | 3.9.x actualizado |
-| Node.js | 20.19 (rama 20) | 22.12 o superior dentro de una rama compatible |
+| Node.js | 22.12 (rama 22) | Rama 22 actualizada o rama compatible desde 24 |
 | Herramientas | Git, npm | Git, npm y editor de código |
 
 Estas cifras de hardware son estimaciones iniciales para uso habitual y pruebas con H2, no requisitos certificados ni mediciones del consumo de DeepTrack. La infraestructura del servidor y SQL Server debe dimensionarse por separado según el volumen de lecturas, la concurrencia y las pruebas de carga.
@@ -71,13 +71,13 @@ El mapa requiere una clave autorizada de Google Maps JavaScript API y acceso a s
 
 ## Estado del proyecto
 
-DeepTrack Yaqui se encuentra en desarrollo y validación técnica. La versión integrada es **0.91.0-beta.2 — Beta 2**, destinada a pruebas controladas. [Notas de versión](docs/BETA_2.md). La rama `main` conserva las versiones integradas; `dev` contiene las entregas más recientes y la guía de pruebas.
+DeepTrack Yaqui se encuentra en desarrollo y validación técnica. La versión de esta rama es **0.98.0-beta.9 — Pre-RC técnico**, destinada a pruebas controladas. [Notas de versión](docs/PRE_RC.md). La rama `main` conserva las versiones integradas; `dev` contiene las entregas más recientes y la guía de pruebas.
 
 La operación institucional requiere validar la integración real con SQL Server, Google Maps, la seguridad, el rendimiento y la aceptación de usuarios. No se recomienda el uso en producción hasta completar estas verificaciones.
 
 ## Documentación
 
-- [Guía de desarrollo y pruebas (dev)](https://github.com/JorgeRamirez6700/DeepTrack-Yaqui/tree/dev)
+- [Guía de desarrollo y pruebas (dev)](docs/GUIA_DESARROLLO.md)
 - [Contrato de integración SQL Server](deploy/sqlserver/README.md)
 - [Protocolo de rendimiento y memoria](docs/RENDIMIENTO_QA.md)
 - [Criterios de aceptación institucional](docs/BETA_INSTITUCIONAL.md)

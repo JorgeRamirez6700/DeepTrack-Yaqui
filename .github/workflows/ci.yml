@@ -48,8 +48,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Instalar dependencias
-        run: npm install --no-audit --no-fund
+      - name: Resolver lockfile si aún no existe
+        run: |
+          if [ ! -f package-lock.json ]; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
+      - name: Instalar dependencias reproducibles en esta ejecución
+        run: npm ci --no-audit --no-fund
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dependency-lock
+          path: frontend/package-lock.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Pruebas frontend
         run: npm test
       - name: Compilar frontend
@@ -60,6 +71,7 @@ jobs:
         run: npm audit --audit-level=high
 
   e2e:
+    needs: frontend
     name: Integracion navegador - Chromium / H2
     runs-on: ubuntu-24.04
     defaults:
@@ -79,8 +91,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Instalar dependencias
-        run: npm install --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dependency-lock
+          path: frontend
+      - name: Instalar dependencias del mismo lockfile
+        run: npm ci --no-audit --no-fund
       - name: Instalar Chromium
         run: npx playwright install --with-deps chromium
       - name: Pruebas de extremo a extremo
@@ -94,8 +110,9 @@ jobs:
           retention-days: 7
 
   beta_navegadores:
+    needs: frontend
     name: Beta - ${{ matrix.browser }} / H2
-    if: github.event_name == 'workflow_dispatch' && inputs.beta
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.beta)
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -115,7 +132,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dependency-lock
+          path: frontend
+      - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run test:e2e
         env:

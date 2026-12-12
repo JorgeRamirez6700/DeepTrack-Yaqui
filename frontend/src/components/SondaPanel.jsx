@@ -90,7 +90,7 @@ export default function SondaPanel({
                 <>
                   <button className="btn-small" disabled={retirando} onClick={() => onEdit(s)}>Editar</button>
                   {s.estado !== 'RETIRADA' && (
-                    <button className="btn-small danger" disabled={retirando} onClick={() => onDelete(s.idSonda)}>Retirar</button>
+                    <button className="btn-small danger" disabled={retirando} onClick={() => onDelete(s.idSonda, s.revisionEdicion)}>Retirar</button>
                   )}
                 </>
               )}

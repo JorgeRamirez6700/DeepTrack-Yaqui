@@ -26,6 +26,8 @@ export default defineConfig({
       url: 'http://localhost:8080/api/auth/csrf',
       timeout: 180_000,
       reuseExistingServer: false,
+      stdout: 'pipe',
+      stderr: 'pipe',
       env: {
         SPRING_PROFILES_ACTIVE: 'dev',
         SPRING_DATASOURCE_URL: 'jdbc:h2:mem:deeptrack_e2e;DB_CLOSE_DELAY=-1',
@@ -38,6 +40,8 @@ export default defineConfig({
       url: 'http://localhost:5173',
       timeout: 120_000,
       reuseExistingServer: false,
+      stdout: 'pipe',
+      stderr: 'pipe',
       env: { VITE_GOOGLE_MAPS_API_KEY: '', VITE_API_URL: '' },
     },
   ],

@@ -37,7 +37,8 @@ export default function SondaForm({ sonda, onSave, onDelete, onClose }) {
           longitud: parseFloat(form.longitud),
           profundidadActual: lecturaOpcional(form.estado, form.profundidadActual),
         },
-        editing ? sonda.idSonda : null
+        editing ? sonda.idSonda : null,
+        editing ? sonda.revisionEdicion : null
       );
     } catch (err) {
       setError(err.message);
@@ -49,7 +50,7 @@ export default function SondaForm({ sonda, onSave, onDelete, onClose }) {
   const retirar = async () => {
     if (bloqueo.current) return;
     bloqueo.current = true; setSaving(true);
-    try { await onDelete(sonda.idSonda); }
+    try { await onDelete(sonda.idSonda, sonda.revisionEdicion); }
     finally { bloqueo.current = false; setSaving(false); }
   };
 
