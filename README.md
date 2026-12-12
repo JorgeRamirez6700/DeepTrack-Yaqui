@@ -1,84 +1,84 @@
-# DeepTrack Yaqui — Guía rápida de pruebas
+# DeepTrack Yaqui
 
-Rama `dev` · **0.97.0-beta.8 — Octava beta técnica**. Para empezar se utiliza H2 con datos ficticios. No necesitas instalar SQL Server.
+DeepTrack Yaqui es una aplicación web para el monitoreo y análisis de la profundidad del agua en los pozos del Valle del Yaqui, Sonora.
 
-Beta para pruebas controladas, no para operación institucional. Consulta las [notas de versión](docs/BETA_5.md) y registra incidencias sin datos sensibles.
+Su propósito es centralizar las mediciones registradas por las sondas, reducir el trabajo manual de consulta y elaboración de reportes, y apoyar la toma de decisiones en la gestión de los recursos hídricos de la región.
 
-## 1. Requisitos
+## Características principales
 
-- Git
-- Java JDK 17
-- Apache Maven 3.9+
-- Node.js 22.12+ (rama 22) o una rama compatible desde 24, con npm
+- Mapa interactivo de pozos y sondas con búsqueda y filtros.
+- Históricos de profundidad, gráficas y estadísticas por periodo.
+- Análisis comparativo y reportes individuales y consolidados en PDF, Excel y CSV, según el módulo.
+- Alertas configurables, revisión de calidad de datos y diagnóstico administrativo de disponibilidad.
+- Autenticación, control de acceso por roles y registro de auditoría.
+- Interfaz adaptable con temas claro y oscuro.
 
-## 2. Descargar el proyecto
+## Tecnologías y arquitectura
 
-Abre PowerShell:
+| Componente | Tecnología |
+| --- | --- |
+| Frontend | React 18, JavaScript, Vite 8 |
+| Backend | Java 17, Spring Boot 3.5, API REST |
+| Persistencia | Spring Data JPA e Hibernate |
+| Base de datos de desarrollo | H2 con datos simulados |
+| Base de datos institucional | Microsoft SQL Server (integración prevista) |
+| Mapas y gráficas | Google Maps JavaScript API, Recharts |
+| Exportaciones | jsPDF, write-excel-file |
+| Seguridad | Spring Security, Argon2id, sesiones y protección CSRF |
+| Pruebas y automatización | JUnit, Playwright, Node.js Test Runner, GitHub Actions |
+| Despliegue previsto | Nginx, HTTPS y backend Java |
 
-```powershell
-git clone --branch dev https://github.com/JorgeRamirez6700/DeepTrack-Yaqui.git
-cd DeepTrack-Yaqui
-```
+La aplicación utiliza una arquitectura cliente-servidor modular. El navegador consume una API REST y el backend centraliza la lógica de negocio, el acceso a datos y la seguridad. El diseño institucional separa las cuentas y la auditoría de la telemetría, cuyo acceso está previsto exclusivamente en modo de lectura.
 
-Si ya tienes el repositorio, utiliza `git switch dev` y `git pull origin dev`.
+## Requisitos del sistema
 
-## 3. Iniciar la aplicación
+### Usuario final (aplicación alojada)
 
-Abre dos terminales PowerShell desde la carpeta del proyecto y mantenlas abiertas.
+| Recurso | Mínimo orientativo | Recomendado |
+| --- | --- | --- |
+| Procesador | 2 núcleos | 4 núcleos o más |
+| Memoria RAM del equipo | 4 GB | 8 GB o más |
+| Pantalla | 1280 × 720 | 1920 × 1080 |
+| Conexión | Acceso al servidor | Conexión estable; Internet para Google Maps |
 
-**Terminal 1 — Backend**
+No requiere instalar Java, Node.js ni una base de datos en el equipo del usuario. No se prevé la necesidad de una GPU dedicada; se recomienda aceleración gráfica del navegador para el mapa.
 
-```powershell
-cd backend
-$env:SPRING_PROFILES_ACTIVE='dev'
-$env:SPRING_DATASOURCE_URL='jdbc:h2:file:./data/deeptrack-qa;DB_CLOSE_ON_EXIT=FALSE'
-mvn spring-boot:run
-```
+### Desarrollo y pruebas locales
 
-**Terminal 2 — Frontend**
+| Recurso | Mínimo orientativo | Recomendado |
+| --- | --- | --- |
+| Procesador | 4 núcleos lógicos | 6 núcleos lógicos o más |
+| Memoria RAM del equipo | 8 GB | 16 GB o más |
+| Almacenamiento libre | 10 GB | 20 GB en SSD |
+| Java | JDK 17 | JDK 17 actualizado |
+| Apache Maven | 3.9 | 3.9.x actualizado |
+| Node.js | 22.12 (rama 22) | Rama 22 actualizada o rama compatible desde 24 |
+| Herramientas | Git, npm | Git, npm y editor de código |
 
-```powershell
-cd frontend
-npm install
-npm run dev
-```
+Estas cifras de hardware son estimaciones iniciales para uso habitual y pruebas con H2, no requisitos certificados ni mediciones del consumo de DeepTrack. La infraestructura del servidor y SQL Server debe dimensionarse por separado según el volumen de lecturas, la concurrencia y las pruebas de carga.
 
-Cuando ambos servidores estén listos, abre **[http://localhost:5173](http://localhost:5173)**.
+## Compatibilidad
 
-La base H2 de pruebas se crea automáticamente y conserva los cambios entre reinicios. Para detener los servidores, pulsa Ctrl+C en cada terminal.
+| Entorno | Estado |
+| --- | --- |
+| Windows 10/11, Linux y macOS | Entornos de usuario previstos con navegador moderno; validación completa pendiente |
+| Chromium | Pruebas automatizadas de integración |
+| Google Chrome y Microsoft Edge | Compatibilidad prevista; validación específica pendiente |
+| Mozilla Firefox y Safari | Compatibilidad prevista; pruebas adicionales Firefox/WebKit configuradas, validación pendiente |
+| Equipos móviles y tabletas | Interfaz adaptable; pruebas en dispositivos reales pendientes |
 
-## 4. Cuentas de prueba
+El mapa requiere una clave autorizada de Google Maps JavaScript API y acceso a sus servicios. H2 permite evaluar los módulos restantes sin conexión a una base institucional.
 
-| Rol | Usuario | Contraseña |
-|---|---|---|
-| Administrador | `admin` | `admin123` |
-| Analista | `analista` | `analista123` |
+## Estado del proyecto
 
-Solo se crean en una base nueva. Si cambias una contraseña, utiliza la nueva en los siguientes accesos. Estas cuentas son exclusivamente para pruebas locales.
+DeepTrack Yaqui se encuentra en desarrollo y validación técnica. La versión de esta rama es **0.98.0-beta.9 — Pre-RC técnico**, destinada a pruebas controladas. [Notas de versión](docs/PRE_RC.md). La rama `main` conserva las versiones integradas; `dev` contiene las entregas más recientes y la guía de pruebas.
 
-## 5. Qué probar
+La operación institucional requiere validar la integración real con SQL Server, Google Maps, la seguridad, el rendimiento y la aceptación de usuarios. No se recomienda el uso en producción hasta completar estas verificaciones.
 
-- [ ] Inicio y cierre de sesión, navegación y temas claro/oscuro.
-- [ ] Sondas: búsqueda, filtros, alta, edición, retiro y reactivación.
-- [ ] Históricos: gráficas, indicadores y fechas personalizadas.
-- [ ] Estadísticas: comparación entre sondas y cuadrantes.
-- [ ] Reportes: exportaciones PDF, Excel y CSV consolidado.
-- [ ] Calidad de datos, alertas y salud del sistema (solo administrador).
-- [ ] Seguridad: permisos por rol, cambio de contraseña y auditoría (solo administrador).
-- [ ] Fluidez, mensajes de error y adaptación a distintos tamaños de pantalla.
+## Documentación
 
-Registra cualquier problema en [Issues](https://github.com/JorgeRamirez6700/DeepTrack-Yaqui/issues), indicando sección, rol, pasos para reproducir, resultado esperado y obtenido. Adjunta captura si es útil. No compartas contraseñas, tokens ni claves.
-
-## Opcional
-
-- **Google Maps:** copia `frontend/.env.example` a `frontend/.env.local`, configura una clave de Maps JavaScript API restringida al origen autorizado y reinicia Vite. Sin clave puedes probar el resto de la aplicación.
-- **SQL Server:** consulta la [guía del laboratorio con datos sintéticos](deploy/sqlserver/lab/README.md). No es necesario para las pruebas habituales; requiere una instancia de laboratorio y TLS configurado.
-- **Pruebas automatizadas:** en `backend`, `mvn test`; en `frontend`, `npm test`. Para Playwright, detén ambos servidores y ejecuta en `frontend` `npx playwright install chromium` y `npm run test:e2e`.
-
-No utilices bases institucionales ni el perfil `prod` para las pruebas locales.
-
-Para preparar la beta consulta [lista de aceptación institucional](docs/BETA_INSTITUCIONAL.md). No habilites producción hasta completar los criterios bloqueantes.
-
-Para medir recursos: `npm run bench:historico` en frontend (microbenchmark sintético) y [protocolo de rendimiento](docs/RENDIMIENTO_QA.md).
-
-La actualización automática es opcional y se pausa fuera de inicio/mapa, con pestaña oculta o diálogo abierto. CI conserva el lockfile de la ejecución como artefacto; hasta incorporarlo a Git, las resoluciones entre ejecuciones pueden variar.
+- [Guía de desarrollo y pruebas (dev)](docs/GUIA_DESARROLLO.md)
+- [Contrato de integración SQL Server](deploy/sqlserver/README.md)
+- [Protocolo de rendimiento y memoria](docs/RENDIMIENTO_QA.md)
+- [Criterios de aceptación institucional](docs/BETA_INSTITUCIONAL.md)
+- [Incidencias y mejoras](https://github.com/JorgeRamirez6700/DeepTrack-Yaqui/issues)
