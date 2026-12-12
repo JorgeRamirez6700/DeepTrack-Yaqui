@@ -40,7 +40,7 @@ export default function LoginForm({ onLogin }) {
           <path d="M0,420 C130,470 220,375 340,410 C420,435 470,400 500,420" stroke="#2E6E7E" strokeWidth="2" fill="none" opacity="0.35" />
           <path d="M0,700 C120,640 200,660 320,690 C400,700 460,680 500,700 L500,700 L0,700 Z" fill="#0D262E" />
         </svg>
-        <div className="brand-mark">DEEPTRACK YAQUI · BETA 7</div>
+        <div className="brand-mark">DEEPTRACK YAQUI · BETA 8</div>
         <div className="hero-copy">
           <h1>Profundidad de pozos del Valle del Yaqui, en un solo lugar.</h1>
           <p>

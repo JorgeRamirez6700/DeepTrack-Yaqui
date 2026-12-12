@@ -1,6 +1,6 @@
 # DeepTrack Yaqui — Guía rápida de pruebas
 
-Rama `dev` · **0.96.0-beta.7 — Séptima beta técnica**. Para empezar se utiliza H2 con datos ficticios. No necesitas instalar SQL Server.
+Rama `dev` · **0.97.0-beta.8 — Octava beta técnica**. Para empezar se utiliza H2 con datos ficticios. No necesitas instalar SQL Server.
 
 Beta para pruebas controladas, no para operación institucional. Consulta las [notas de versión](docs/BETA_5.md) y registra incidencias sin datos sensibles.
 

@@ -112,7 +112,7 @@ jobs:
   beta_navegadores:
     needs: frontend
     name: Beta - ${{ matrix.browser }} / H2
-    if: github.event_name == 'workflow_dispatch' && inputs.beta
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.beta)
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
