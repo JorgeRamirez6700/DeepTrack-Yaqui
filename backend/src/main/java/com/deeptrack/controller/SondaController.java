@@ -39,15 +39,16 @@ public class SondaController {
     }
 
     @PutMapping("/{id}")
-    public SondaDTO actualizar(@PathVariable String id, @Valid @RequestBody SondaRequest req) {
-        return sondaService.actualizar(id, req);
+    public SondaDTO actualizar(@PathVariable String id, @Valid @RequestBody SondaRequest req,
+            @RequestParam(required = false) String revision) {
+        return sondaService.actualizar(id, req, revision);
     }
 
     /** Retiro lógico (204); no se borra el histórico. Reactivar mediante PUT estado ACTIVA. */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void eliminar(@PathVariable String id) {
-        sondaService.eliminar(id);
+    public void eliminar(@PathVariable String id, @RequestParam(required = false) String revision) {
+        sondaService.eliminar(id, revision);
     }
 
     @GetMapping("/{id}/historico/intervalo")

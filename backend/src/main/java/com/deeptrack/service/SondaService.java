@@ -86,9 +86,15 @@ public class SondaService {
     /** HU-11: edición de sonda. El ID no cambia. */
     @Transactional
     public SondaDTO actualizar(String idSonda, SondaRequest req) {
+        return actualizar(idSonda, req, null);
+    }
+
+    @Transactional
+    public SondaDTO actualizar(String idSonda, SondaRequest req, String revision) {
         modo.exigirEscritura();
         validarLectura(req.profundidadActual());
-        Sonda sonda = buscar(idSonda);
+        Sonda sonda = bloquear(idSonda);
+        comprobarRevision(sonda, revision);
         String estadoAnterior = sonda.getEstado();
         java.util.List<String> campos = new java.util.ArrayList<>();
         if (!java.util.Objects.equals(sonda.getCuadrante(), req.cuadrante().trim())) campos.add("cuadrante");
@@ -105,8 +111,14 @@ public class SondaService {
     // HU-12: retiro lógico sin borrar el historial.
     @Transactional
     public void eliminar(String idSonda) {
+        eliminar(idSonda, null);
+    }
+
+    @Transactional
+    public void eliminar(String idSonda, String revision) {
         modo.exigirEscritura();
-        Sonda sonda = buscar(idSonda);
+        Sonda sonda = bloquear(idSonda);
+        comprobarRevision(sonda, revision);
         if ("RETIRADA".equals(sonda.getEstado())) {
             throw ApiException.conflict("La sonda ya se encuentra retirada");
         }
@@ -153,6 +165,16 @@ public class SondaService {
                 .orElseThrow(() -> ApiException.notFound("No existe la sonda " + idSonda));
     }
 
+    private Sonda bloquear(String id) {
+        return sondaRepository.bloquearPorId(id)
+            .orElseThrow(() -> ApiException.notFound("No existe la sonda " + id));
+    }
+
+    private static void comprobarRevision(Sonda s, String revision) {
+        if (revision != null && !RevisionSonda.calcular(s).equals(revision))
+            throw ApiException.conflict("La sonda cambió desde que la consultaste. Cierra el formulario, actualiza y vuelve a editar.");
+    }
+
     private void aplicarCampos(Sonda sonda, SondaRequest req) {
         sonda.setCuadrante(req.cuadrante().trim());
         sonda.setLatitud(req.latitud());
@@ -194,6 +216,6 @@ public class SondaService {
         boolean evaluada = enAlerta || evaluacion.nivel() == ReglasAlerta.Nivel.NORMAL
                 || evaluacion.nivel() == ReglasAlerta.Nivel.ADVERTENCIA;
         return new SondaDTO(s.getIdSonda(), s.getCuadrante(), s.getLatitud(), s.getLongitud(),
-                s.getEstado(), actual, enAlerta, fecha, VigenciaLectura.evaluar(fecha, ahora, vigenciaHoras), evaluada, evaluacion.nivel().name(), evaluacion.motivo());
+                s.getEstado(), actual, enAlerta, fecha, VigenciaLectura.evaluar(fecha, ahora, vigenciaHoras), evaluada, evaluacion.nivel().name(), evaluacion.motivo(), RevisionSonda.calcular(s));
     }
 }

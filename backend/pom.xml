@@ -13,7 +13,7 @@
 
   <groupId>com.deeptrack</groupId>
   <artifactId>deeptrack-backend</artifactId>
-  <version>0.91.0-beta.2</version>
+  <version>0.98.0-beta.9</version>
   <name>DeepTrack Yaqui Backend</name>
   <description>API REST para monitoreo de profundidad de pozos del Valle del Yaqui</description>
 

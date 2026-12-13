@@ -41,9 +41,15 @@ export function descargarBlob(blob, nombre) {
   const enlace = document.createElement('a');
   enlace.href = url;
   enlace.download = nombre;
-  document.body.appendChild(enlace);
-  enlace.click();
-  enlace.remove();
+  try {
+    document.body.appendChild(enlace);
+    enlace.click();
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    throw error;
+  } finally {
+    enlace.remove();
+  }
   // Revoca la URL tras iniciar la descarga.
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

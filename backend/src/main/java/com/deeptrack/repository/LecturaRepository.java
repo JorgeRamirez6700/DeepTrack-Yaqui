@@ -27,10 +27,6 @@ public interface LecturaRepository extends JpaRepository<Lectura, Long> {
     /** Última lectura de una sonda; mismo desempate por ID que el listado. */
     Optional<Lectura> findFirstByIdSondaOrderByFechaHoraDescIdLecturaDesc(String idSonda);
 
-    /** Serie histórica hasta el instante de consulta, con orden estable en fechas empatadas. */
-    List<Lectura> findByIdSondaAndFechaHoraGreaterThanAndFechaHoraLessThanEqualOrderByFechaHoraAscIdLecturaAsc(
-            String idSonda, LocalDateTime desde, LocalDateTime hasta, Pageable limite);
-
     /** Intervalo calendario inclusivo por día, limitado al instante de consulta. */
     @Query("""
         select l from Lectura l where l.idSonda in :ids
