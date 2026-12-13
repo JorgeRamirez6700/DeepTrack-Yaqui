@@ -82,3 +82,5 @@ La operación institucional requiere validar la integración real con SQL Server
 - [Protocolo de rendimiento y memoria](docs/RENDIMIENTO_QA.md)
 - [Criterios de aceptación institucional](docs/BETA_INSTITUCIONAL.md)
 - [Incidencias y mejoras](https://github.com/JorgeRamirez6700/DeepTrack-Yaqui/issues)
+
+- [Preparación de infraestructura local](docs/INFRAESTRUCTURA_LOCAL.md)

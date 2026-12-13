@@ -10,3 +10,5 @@ No es una versión 1.0 ni autorización institucional. La 0.98 pasó CI de push 
 
 ## Pendientes para aceptación
 CI del nuevo SHA y PR en tres navegadores, auditoría Maven/NVD, SQL Server y Maps reales, control de tasa de sesiones anónimas, CSP del frontend, verificación de cuenta y permisos por DBA, carga HTTP, RAM/CPU y restauración. No exponer el entorno de laboratorio a Internet. No promover a 1.0 hasta autorización.
+
+La plantilla Nginx incorpora un límite preliminar por origen para CSRF/login (60/min, ráfaga 20), que debe validarse con nginx -t, carga autorizada y usuarios detrás de NAT. No se ha instalado ni ejecutado el proxy. Ver guía de laboratorio.

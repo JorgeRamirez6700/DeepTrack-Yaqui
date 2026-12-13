@@ -1,5 +1,13 @@
 # Plantilla, NO copiar sin sustituir dominio, rutas y certificados.
 # API y SPA en el mismo origen; backend solo en loopback.
+# Incluir este archivo en el contexto http de nginx; ajustar con pruebas de NAT.
+map $uri $deeptrack_auth_key {
+    default "";
+    /api/auth/csrf $binary_remote_addr;
+    /api/auth/login $binary_remote_addr;
+}
+limit_req_zone $deeptrack_auth_key zone=deeptrack_auth:10m rate=60r/m;
+
 server {
     listen 80;
     server_name deeptrack.institucion.example;
@@ -23,6 +31,9 @@ server {
     # No cachear HTML ni respuestas API; revisar CSP con Maps real antes de publicar.
     add_header Cache-Control "no-store" always;
     location /api/ {
+        # Limita creación anónima de sesiones y login; no sustituye control backend.
+        limit_req zone=deeptrack_auth burst=20 nodelay;
+        limit_req_status 429;
         proxy_pass http://127.0.0.1:8080;
         proxy_set_header Host deeptrack.institucion.example;
         proxy_set_header X-Forwarded-Proto https;
