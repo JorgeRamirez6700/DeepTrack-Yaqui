@@ -4,6 +4,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import com.deeptrack.repository.UsuarioRepository;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.context.annotation.Bean;
+import org.springframework.boot.availability.ApplicationAvailability;
+import org.springframework.boot.availability.ReadinessState;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -19,9 +21,9 @@ public class SecurityConfig {
     HttpSessionCsrfTokenRepository csrfRepository() { return new HttpSessionCsrfTokenRepository(); }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, UsuarioRepository usuarios, HttpSessionCsrfTokenRepository csrf, ModoOperacion modo) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, UsuarioRepository usuarios, HttpSessionCsrfTokenRepository csrf, ModoOperacion modo, ApplicationAvailability disponibilidad) throws Exception {
         http
-            .addFilterBefore(new TransporteSeguroFilter(modo.institucional()), org.springframework.security.web.csrf.CsrfFilter.class)
+            .addFilterBefore(new TransporteSeguroFilter(modo.institucional(), () -> disponibilidad.getReadinessState() == ReadinessState.ACCEPTING_TRAFFIC), org.springframework.security.web.csrf.CsrfFilter.class)
             .cors(withDefaults())
             .csrf(c -> c.csrfTokenRepository(csrf))
             .headers(h -> h.referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))

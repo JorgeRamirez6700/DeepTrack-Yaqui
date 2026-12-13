@@ -1,8 +1,8 @@
 # DeepTrack Yaqui — Guía rápida de pruebas
 
-Rama `dev` · **0.98.0-beta.9 — Pre-RC técnico**. Para empezar se utiliza H2 con datos ficticios. No necesitas instalar SQL Server.
+Rama `dev` · **0.99.0-rc.1 — Release Candidate técnico en validación**. Para empezar se utiliza H2 con datos ficticios. No necesitas instalar SQL Server.
 
-Beta para pruebas controladas, no para operación institucional. Consulta las [notas de versión](PRE_RC.md) y registra incidencias sin datos sensibles.
+Beta para pruebas controladas, no para operación institucional. Consulta las [notas de versión](RC_1.md) y registra incidencias sin datos sensibles.
 
 ## 1. Requisitos
 
@@ -39,7 +39,7 @@ mvn spring-boot:run
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -81,4 +81,4 @@ Para preparar la beta consulta [lista de aceptación institucional](BETA_INSTITU
 
 Para medir recursos: `npm run bench:historico` en frontend (microbenchmark sintético) y [protocolo de rendimiento](RENDIMIENTO_QA.md).
 
-La actualización automática es opcional y se pausa fuera de inicio/mapa/calidad/alertas, con pestaña oculta o diálogo abierto. CI conserva el lockfile de la ejecución como artefacto; hasta incorporarlo a Git, las resoluciones entre ejecuciones pueden variar.
+La actualización automática es opcional y se pausa fuera de inicio/mapa/calidad/alertas, con pestaña oculta o diálogo abierto. El lockfile está versionado; utiliza npm ci para conservar las resoluciones aprobadas.

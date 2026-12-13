@@ -435,3 +435,19 @@ test('sonda con coordenadas incorrectas permanece en lista y calidad', async ({p
   const calidad=page.getByRole('region',{name:'Calidad de datos',exact:true});
   await expect(calidad.getByRole('row').filter({hasText:'QA-COORDENADAS'})).toContainText('Coordenadas inválidas');
 });
+
+test('sesión compartida entre pestañas elimina panel anterior al cerrar sesión',async({page,context})=>{
+  await login(page);
+  const otra=await context.newPage();
+  try {
+    await otra.goto('/');
+    await expect(otra.getByRole('button',{name:'Cerrar sesión',exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'Auditoría',exact:true}).click();
+    await expect(page.getByRole('button',{name:'Cerrar sesión',exact:true})).toBeVisible();
+    await otra.getByRole('button',{name:'Cerrar sesión',exact:true}).click();
+    await expect(otra.getByRole('button',{name:'Iniciar sesión',exact:true})).toBeVisible();
+    await expect(page.getByRole('button',{name:'Iniciar sesión',exact:true})).toBeVisible();
+    await expect(page.getByRole('button',{name:'Auditoría',exact:true})).toHaveCount(0);
+    expect((await page.request.get('/api/sondas')).status()).toBe(401);
+  } finally { await otra.close(); }
+});

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../services/api.js';
+import { avisarCambioSesion } from '../utils/sesionPestanas.js';
 
 export default function CambioPassword(){
   const [actual,setActual]=useState('');
@@ -15,6 +16,7 @@ export default function CambioPassword(){
     try {
       await api.cambiarPassword(actual,nueva);
       setActual('');setNueva('');setConfirmar('');
+      avisarCambioSesion();
       window.dispatchEvent(new Event('deeptrack:session-expired'));
     } catch(e){setError(e.message);setBusy(false);}
   }
