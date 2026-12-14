@@ -205,7 +205,7 @@ export default function Dashboard({ user, onLogout }) {
       <aside ref={sidebarRef} id="app-navigation" className={`app-sidebar${mobileMenu ? ' mobile-open' : ''}`} role={mobileMenu ? 'dialog' : undefined} aria-modal={mobileMenu ? true : undefined} tabIndex={-1} aria-label="Navegación principal">
         <div className="sidebar-brand">
           <span className="brand-symbol" aria-hidden="true">≈</span>
-          <span className="brand-label"><strong>DeepTrack</strong><small>VALLE DEL YAQUI · RC 1</small></span>
+          <span className="brand-label"><strong>DeepTrack</strong><small>VALLE DEL YAQUI · 1.0</small></span>
           {mobileMenu && <button type="button" className="mobile-nav-close btn-small" aria-label="Cerrar navegación" onClick={() => setMobileMenu(false)}>×</button>}
           <button type="button" className="sidebar-collapse" onClick={() => setCollapsed(!collapsed)}
             aria-label={collapsed ? 'Expandir barra lateral' : 'Plegar barra lateral'}
@@ -257,7 +257,7 @@ export default function Dashboard({ user, onLogout }) {
             )}
           </div>
 
-          {!['configuracion','usuarios','auditoria','salud'].includes(page) && <div className="refresh-row"><span role="status">{loading ? 'Actualizando sondas…' : lastUpdate ? `Sondas: última consulta ${lastUpdate.toLocaleTimeString('es-MX')}${loadError ? ' (datos anteriores)' : ''}` : 'Sin datos cargados'}</span><button type="button" className="btn-small" disabled={loading} onClick={cargar}>↻ Actualizar datos</button><label className="users-note"><input type="checkbox" checked={autoActualizar} onChange={e => setAutoActualizar(e.target.checked)} /> Actualización automática (1 min, mapa e inicio)</label></div>}
+          {!['configuracion','usuarios','auditoria','salud'].includes(page) && <div className="refresh-row"><span role="status">{loading ? 'Actualizando sondas…' : lastUpdate ? `Sondas: última consulta ${lastUpdate.toLocaleTimeString('es-MX')}${loadError ? ' (datos anteriores)' : ''}` : 'Sin datos cargados'}</span><button type="button" className="btn-small" disabled={loading} onClick={cargar}>↻ Actualizar datos</button><label className="users-note"><input type="checkbox" checked={autoActualizar} onChange={e => setAutoActualizar(e.target.checked)} /> Actualización automática (1 min, inicio, mapa, calidad y alertas)</label></div>}
           {errorCapacidades && <div className="error-msg banner" role="alert">No se pudo verificar la fuente de datos. Las modificaciones y exportaciones quedan deshabilitadas. <button className="btn-small" onClick={() => setReintentoCapacidades(n=>n+1)}>Reintentar configuración</button></div>}
           {loadError && <div className="error-msg banner" role="alert">
             No se pudieron cargar las sondas: {loadError}. ¿Está funcionando el backend?

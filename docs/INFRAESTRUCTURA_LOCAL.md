@@ -1,4 +1,4 @@
-# Infraestructura local — laboratorio de aceptación RC 1
+# Infraestructura local — laboratorio de aceptación 1.0
 
 Objetivo: reproducir la arquitectura prevista, exclusivamente con información sintética, antes de recibir autorización para integrar datos reales. No abrir puertos de este laboratorio al Internet público.
 
@@ -31,7 +31,7 @@ unset DEEPTRACK_SQL_LAB_TEST DEEPTRACK_LAB_CREAR_ADMIN DEEPTRACK_LAB_ADMIN_PASSW
 export SPRING_PROFILES_ACTIVE=prod
 export DEEPTRACK_INSTITUCIONAL_AUTORIZADO=true
 mvn --batch-mode --no-transfer-progress package -DskipTests
-java -jar target/deeptrack-backend-0.99.0-rc.1.jar
+java -jar target/deeptrack-backend-1.0.0.jar
 ```
 El opt-in se utiliza aquí solo con DeepTrack_App_Lab. No habilita acceso a datos reales por sí mismo. Si falla TLS, permisos o esquema, corregir configuración; no relajar garantías. Detener servicio y limpiar variables al terminar.
 

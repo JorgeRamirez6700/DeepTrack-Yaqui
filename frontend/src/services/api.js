@@ -55,7 +55,7 @@ const rutaSonda = (id, revision) => '/sondas/' + encodeURIComponent(id)
 export const api = {
   login: (usuario, password) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify({ usuario, password }) }),
-  me: () => request('/auth/me'),
+  me: signal => request('/auth/me', {signal}),
   salud: signal => request('/salud/lista', {signal}),
   logout: () => request('/auth/logout', { method: 'POST' }),
   criteriosAlertas: signal => request('/alertas/criterios', {signal}),

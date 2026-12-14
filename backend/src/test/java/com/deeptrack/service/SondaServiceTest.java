@@ -276,4 +276,22 @@ class SondaServiceTest {
         assertNull(service.historicoIntervalo("SN-3", dia, dia).get(0).profundidadM());
         assertEquals(422, assertThrows(ApiException.class, () -> service.historicoIntervalo("SN-3", dia, dia)).getStatus().value());
     }
+    @Test
+    void rechazaCoordenadasInvalidasAntesDeAccederALaBase() {
+        for (Double valor : new Double[]{null, Double.NaN, Double.POSITIVE_INFINITY, 91.0}) {
+            var req = new com.deeptrack.dto.SondaRequest("SN-QA", "A1", valor, -109.9, "ACTIVA", null);
+            assertEquals(400, assertThrows(ApiException.class, () -> service.crear(req)).getStatus().value());
+            assertEquals(400, assertThrows(ApiException.class, () -> service.actualizar("SN-QA", req)).getStatus().value());
+        }
+        org.mockito.Mockito.verifyNoInteractions(sondaRepository, lecturaRepository);
+    }
+
+    @Test
+    void colisionDuranteInsercionNoRegistraLectura() {
+        when(sondaRepository.insertarNueva("SN-QA", "A1", 27.3, -109.9, "ACTIVA"))
+            .thenThrow(new org.springframework.dao.DataIntegrityViolationException("colision"));
+        var req = new com.deeptrack.dto.SondaRequest("SN-QA", "A1", 27.3, -109.9, "ACTIVA", 15.0);
+        assertEquals(409, assertThrows(ApiException.class, () -> service.crear(req)).getStatus().value());
+        org.mockito.Mockito.verifyNoInteractions(lecturaRepository);
+    }
 }

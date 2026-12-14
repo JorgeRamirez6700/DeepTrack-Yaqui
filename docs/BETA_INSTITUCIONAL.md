@@ -1,4 +1,4 @@
-# Beta institucional — puerta de aceptación (0.98.0-beta.9)
+# Beta institucional — puerta de aceptación (1.0.0)
 
 No es autorización de despliegue. Cada criterio requiere responsable, evidencia y aprobación. No usar datos ni credenciales reales en GitHub Actions.
 
@@ -37,4 +37,4 @@ Ver [QA_PRE_BETA.md](QA_PRE_BETA.md). La comprobación de salud es manual y admi
 
 La beta técnica 0.98.0-beta.9 no equivale a la aprobación de esta puerta institucional. No habilitar `prod` antes de completar los criterios.
 
-La versión Pre-RC 0.98.0-beta.9 es exclusivamente técnica; requiere resolver las puertas de [PRE_RC.md](PRE_RC.md) antes de declarar RC y no autoriza producción.
+La versión 1.0.0 completa el alcance local; no autoriza producción. Ver [notas de versión](VERSION_1_0.md).

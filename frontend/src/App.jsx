@@ -38,6 +38,35 @@ export default function App() {
     };
   }, []);
 
+  // Revalida al volver a una pestaña, incluso si no recibió el evento storage.
+  useEffect(() => {
+    if (!user) return;
+    let consulta;
+    const comprobar = async () => {
+      if (document.visibilityState !== 'visible' || consulta) return;
+      const controlador = new AbortController();
+      consulta = controlador;
+      const ticket = epoca.current;
+      try {
+        const cuenta = await api.me(controlador.signal);
+        if (!controlador.signal.aborted && ticket === epoca.current
+            && (cuenta.usuario !== user.usuario || cuenta.rol !== user.rol)) {
+          window.dispatchEvent(new Event('deeptrack:session-expired'));
+        }
+      } catch (err) {
+        if (!controlador.signal.aborted && ticket === epoca.current && err.status === 401)
+          window.dispatchEvent(new Event('deeptrack:session-expired'));
+      } finally { consulta = undefined; }
+    };
+    window.addEventListener('focus', comprobar);
+    document.addEventListener('visibilitychange', comprobar);
+    return () => {
+      consulta?.abort();
+      window.removeEventListener('focus', comprobar);
+      document.removeEventListener('visibilitychange', comprobar);
+    };
+  }, [user]);
+
   const handleLogout = async () => {
     try {
       await api.logout();
@@ -45,7 +74,11 @@ export default function App() {
       setUser(null);
       avisarCambioSesion();
     } catch (err) {
-      window.alert(`No se pudo cerrar sesión: ${err.message}`);
+      if (err.status === 401) {
+        epoca.current++;
+        setUser(null);
+        avisarCambioSesion();
+      } else window.alert(`No se pudo cerrar sesión: ${err.message}`);
     }
   };
 

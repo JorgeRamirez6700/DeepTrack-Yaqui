@@ -104,4 +104,40 @@ class ConcurrenciaSondasIntegrationTest {
             assertTrue(pool.awaitTermination(10,TimeUnit.SECONDS));
         }
     }
+    @Test
+    void altasConcurrentesDeMismoIdNoSobrescribenNiDuplicanLecturas() throws Exception {
+        String id = id();
+        var listos = new CountDownLatch(2);
+        var inicio = new CountDownLatch(1);
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<Integer>> trabajos = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                final int n = i;
+                trabajos.add(pool.submit(() -> {
+                    listos.countDown();
+                    if (!inicio.await(10, TimeUnit.SECONDS)) throw new AssertionError("Barrera agotada");
+                    try {
+                        service.crear(req(id, "C" + n, 30.0 + n));
+                        return 201;
+                    } catch (ApiException e) { return e.getStatus().value(); }
+                }));
+            }
+            assertTrue(listos.await(10, TimeUnit.SECONDS));
+            inicio.countDown();
+            List<Integer> estados = new ArrayList<>();
+            for (var tarea : trabajos) estados.add(tarea.get(30, TimeUnit.SECONDS));
+            estados.sort(Integer::compareTo);
+            assertEquals(List.of(201, 409), estados);
+            var sonda = service.obtener(id);
+            var puntos = service.historico(id, "dia");
+            assertEquals(1, puntos.size());
+            assertEquals(sonda.cuadrante().equals("C0") ? 30.0 : 31.0, puntos.get(0).profundidadM());
+            assertEquals(puntos.get(0).profundidadM(), sonda.profundidadActual());
+        } finally {
+            inicio.countDown();
+            pool.shutdownNow();
+            assertTrue(pool.awaitTermination(10, TimeUnit.SECONDS));
+        }
+    }
 }
