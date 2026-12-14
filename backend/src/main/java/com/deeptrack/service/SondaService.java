@@ -70,6 +70,7 @@ public class SondaService {
     public SondaDTO crear(SondaRequest req) {
         modo.exigirEscritura();
         validarLectura(req.profundidadActual());
+        validarUbicacion(req);
         String idNormalizado = req.idSonda().trim();
         if (sondaRepository.existsById(idNormalizado)) {
             throw ApiException.conflict("Ya existe una sonda con el ID " + idNormalizado);
@@ -77,7 +78,13 @@ public class SondaService {
         Sonda sonda = new Sonda();
         sonda.setIdSonda(idNormalizado);
         aplicarCampos(sonda, req);
-        sondaRepository.save(sonda);
+        try {
+            if (sondaRepository.insertarNueva(sonda.getIdSonda(), sonda.getCuadrante(),
+                    sonda.getLatitud(), sonda.getLongitud(), sonda.getEstado()) != 1)
+                throw new IllegalStateException("Alta de sonda sin inserción");
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            throw ApiException.conflict("No se pudo registrar la sonda; verifica que el ID no exista");
+        }
         registrarLecturaSiActiva(sonda, req.profundidadActual());
         auditoria.cambio("SONDA_ALTA", sonda.getIdSonda(), "Estado: " + sonda.getEstado());
         return toDto(sonda);
@@ -93,6 +100,7 @@ public class SondaService {
     public SondaDTO actualizar(String idSonda, SondaRequest req, String revision) {
         modo.exigirEscritura();
         validarLectura(req.profundidadActual());
+        validarUbicacion(req);
         Sonda sonda = bloquear(idSonda);
         comprobarRevision(sonda, revision);
         String estadoAnterior = sonda.getEstado();
@@ -181,6 +189,12 @@ public class SondaService {
         sonda.setLongitud(req.longitud());
         // Conserva el estado si se omite.
         if (req.estado() != null) sonda.setEstado(req.estado());
+    }
+
+    private static void validarUbicacion(SondaRequest req) {
+        if (req.latitud() == null || !Double.isFinite(req.latitud()) || Math.abs(req.latitud()) > 90
+                || req.longitud() == null || !Double.isFinite(req.longitud()) || Math.abs(req.longitud()) > 180)
+            throw ApiException.badRequest("La ubicación debe contener coordenadas finitas y válidas");
     }
 
     private static void validarLectura(Double profundidad) {

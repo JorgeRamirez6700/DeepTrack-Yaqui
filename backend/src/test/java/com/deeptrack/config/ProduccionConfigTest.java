@@ -71,11 +71,33 @@ class ProduccionConfigTest {
         var req=new MockHttpServletRequest("POST","/api/auth/login");
         req.addHeader("X-Forwarded-Proto","https");
         var res=new MockHttpServletResponse();
-        new TransporteSeguroFilter(true).doFilter(req,res,new MockFilterChain());
+        new TransporteSeguroFilter(true, () -> true).doFilter(req,res,new MockFilterChain());
         assertEquals(403,res.getStatus());
         req=new MockHttpServletRequest("GET","/api/salud/viva"); req.setSecure(true);
         res=new MockHttpServletResponse();
-        new TransporteSeguroFilter(true).doFilter(req,res,new MockFilterChain());
+        new TransporteSeguroFilter(true, () -> true).doFilter(req,res,new MockFilterChain());
+        assertEquals(200,res.getStatus());
+    }
+    @Test void prodRechazaOperacionesHastaCompletarArranque() throws Exception {
+        var filtro=new TransporteSeguroFilter(true, () -> false);
+        for (String ruta : new String[]{"/api/auth/csrf","/api/sondas","/api/salud/lista"}) {
+            var req=new MockHttpServletRequest("GET",ruta);
+            req.setSecure(true);
+            var res=new MockHttpServletResponse();
+            filtro.doFilter(req,res,new MockFilterChain());
+            assertEquals(503,res.getStatus());
+            assertEquals("no-store",res.getHeader("Cache-Control"));
+        }
+        var req=new MockHttpServletRequest("GET","/api/salud/viva");
+        req.setSecure(true);
+        var res=new MockHttpServletResponse();
+        filtro.doFilter(req,res,new MockFilterChain());
+        assertEquals(200,res.getStatus());
+    }
+    @Test void desarrolloNoDependeDePuertaInstitucional() throws Exception {
+        var req=new MockHttpServletRequest("GET","/api/sondas");
+        var res=new MockHttpServletResponse();
+        new TransporteSeguroFilter(false, () -> false).doFilter(req,res,new MockFilterChain());
         assertEquals(200,res.getStatus());
     }
 }

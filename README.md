@@ -1,84 +1,117 @@
-# DeepTrack Yaqui
+# DeepTrack Yaqui — 1.0
 
-DeepTrack Yaqui es una aplicación web para el monitoreo y análisis de la profundidad del agua en los pozos del Valle del Yaqui, Sonora.
+Aplicación web para el monitoreo de pozos del Valle del Yaqui. Esta rama contiene la versión 1.0 del software para **desarrollo local y pruebas controladas**. La operación institucional requiere aceptación independiente; no conectar a datos reales siguiendo este tutorial.
 
-Su propósito es centralizar las mediciones registradas por las sondas, reducir el trabajo manual de consulta y elaboración de reportes, y apoyar la toma de decisiones en la gestión de los recursos hídricos de la región.
+## 1. Requisitos
 
-## Características principales
-
-- Mapa interactivo de pozos y sondas con búsqueda y filtros.
-- Históricos de profundidad, gráficas y estadísticas por periodo.
-- Análisis comparativo y reportes individuales y consolidados en PDF, Excel y CSV, según el módulo.
-- Alertas configurables, revisión de calidad de datos y diagnóstico administrativo de disponibilidad.
-- Autenticación, control de acceso por roles y registro de auditoría.
-- Interfaz adaptable con temas claro y oscuro.
-
-## Tecnologías y arquitectura
-
-| Componente | Tecnología |
+| Herramienta | Versión |
 | --- | --- |
-| Frontend | React 18, JavaScript, Vite 8 |
-| Backend | Java 17, Spring Boot 3.5, API REST |
-| Persistencia | Spring Data JPA e Hibernate |
-| Base de datos de desarrollo | H2 con datos simulados |
-| Base de datos institucional | Microsoft SQL Server (integración prevista) |
-| Mapas y gráficas | Google Maps JavaScript API, Recharts |
-| Exportaciones | jsPDF, write-excel-file |
-| Seguridad | Spring Security, Argon2id, sesiones y protección CSRF |
-| Pruebas y automatización | JUnit, Playwright, Node.js Test Runner, GitHub Actions |
-| Despliegue previsto | Nginx, HTTPS y backend Java |
+| Git | Actual |
+| Java JDK | 17 |
+| Apache Maven | 3.9+ |
+| Node.js | 22.12+ en rama 22, o rama compatible desde 24 |
+| npm | Incluido con Node.js |
 
-La aplicación utiliza una arquitectura cliente-servidor modular. El navegador consume una API REST y el backend centraliza la lógica de negocio, el acceso a datos y la seguridad. El diseño institucional separa las cuentas y la auditoría de la telemetría, cuyo acceso está previsto exclusivamente en modo de lectura.
+Recomendado: 16 GB RAM y SSD, 20 GB libres. No necesitas SQL Server ni una clave de Google Maps para empezar.
 
-## Requisitos del sistema
+Comprueba en PowerShell, Bash o terminal:
 
-### Usuario final (aplicación alojada)
+```sh
+git --version
+java -version
+mvn -version
+node -v
+npm -v
+```
 
-| Recurso | Mínimo orientativo | Recomendado |
+## 2. Descargar o actualizar
+
+```sh
+git clone --branch dev https://github.com/JorgeRamirez6700/DeepTrack-Yaqui.git
+cd DeepTrack-Yaqui
+```
+
+Si ya tienes el repositorio, desde su raíz ejecuta `git switch dev` y `git pull --ff-only origin dev`. Conserva o confirma tus cambios locales antes de actualizar.
+
+## 3. Iniciar backend (terminal 1)
+
+Desde la raíz del repositorio, en PowerShell:
+
+```powershell
+cd backend
+$env:SPRING_PROFILES_ACTIVE='dev'
+$env:SPRING_DATASOURCE_URL='jdbc:h2:file:./data/deeptrack-qa;DB_CLOSE_ON_EXIT=FALSE'
+mvn spring-boot:run
+```
+
+En Linux/macOS:
+
+```bash
+cd backend
+export SPRING_PROFILES_ACTIVE=dev
+export SPRING_DATASOURCE_URL='jdbc:h2:file:./data/deeptrack-qa;DB_CLOSE_ON_EXIT=FALSE'
+mvn spring-boot:run
+```
+
+Espera a que Spring Boot indique que arrancó. La API escucha en 127.0.0.1:8080. H2 genera datos ficticios automáticamente en una base nueva y conserva cambios en backend/data. No se utiliza SQL Server.
+
+## 4. Iniciar frontend (terminal 2)
+
+Abre otra terminal desde la raíz, sin cerrar el backend:
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Abre [http://localhost:5173](http://localhost:5173). Vite envía las peticiones API al backend local. No cambies VITE_API_URL salvo necesidad específica.
+
+## 5. Entrar a la aplicación
+
+| Rol | Usuario de pruebas | Contraseña inicial |
 | --- | --- | --- |
-| Procesador | 2 núcleos | 4 núcleos o más |
-| Memoria RAM del equipo | 4 GB | 8 GB o más |
-| Pantalla | 1280 × 720 | 1920 × 1080 |
-| Conexión | Acceso al servidor | Conexión estable; Internet para Google Maps |
+| Administrador | admin | admin123 |
+| Analista | analista | analista123 |
 
-No requiere instalar Java, Node.js ni una base de datos en el equipo del usuario. No se prevé la necesidad de una GPU dedicada; se recomienda aceleración gráfica del navegador para el mapa.
+Estas cuentas se crean únicamente con datos semilla locales. Si ya cambiaste la contraseña, utiliza la nueva. Nunca reutilices estas credenciales para producción.
 
-### Desarrollo y pruebas locales
+Desde Inicio consulta los indicadores; en Mapa de pozos selecciona una sonda para sus históricos, añade o modifica sondas ficticias según permisos; en Reportes genera archivos. Alertas, Calidad de datos y Configuración completan el flujo. Usuarios, Auditoría y Salud del sistema son exclusivos del administrador.
 
-| Recurso | Mínimo orientativo | Recomendado |
-| --- | --- | --- |
-| Procesador | 4 núcleos lógicos | 6 núcleos lógicos o más |
-| Memoria RAM del equipo | 8 GB | 16 GB o más |
-| Almacenamiento libre | 10 GB | 20 GB en SSD |
-| Java | JDK 17 | JDK 17 actualizado |
-| Apache Maven | 3.9 | 3.9.x actualizado |
-| Node.js | 22.12 (rama 22) | Rama 22 actualizada o rama compatible desde 24 |
-| Herramientas | Git, npm | Git, npm y editor de código |
+## 6. Google Maps (opcional)
 
-Estas cifras de hardware son estimaciones iniciales para uso habitual y pruebas con H2, no requisitos certificados ni mediciones del consumo de DeepTrack. La infraestructura del servidor y SQL Server debe dimensionarse por separado según el volumen de lecturas, la concurrencia y las pruebas de carga.
+Copia frontend/.env.example a frontend/.env.local, sustituye VITE_GOOGLE_MAPS_API_KEY por una clave propia restringida a Maps JavaScript API y al origen de pruebas, y reinicia Vite. Sin clave, el listado, históricos y demás módulos siguen disponibles. No publiques .env.local.
 
-## Compatibilidad
+## 7. Pruebas y cierre
 
-| Entorno | Estado |
+En una terminal desde backend: `mvn clean verify`. Desde frontend: `npm test` y `npm run build`. Para navegador, detén ambos servidores antes de ejecutar desde frontend:
+
+```sh
+npx playwright install chromium
+npm run test:e2e
+```
+
+Playwright levanta sus propios servidores y H2 en memoria. En Linux, si faltan bibliotecas, usa `npx playwright install --with-deps chromium` con permisos autorizados. Para cerrar la aplicación, Ctrl+C en ambas terminales.
+
+## 8. Problemas frecuentes
+
+| Problema | Qué comprobar |
 | --- | --- |
-| Windows 10/11, Linux y macOS | Entornos de usuario previstos con navegador moderno; validación completa pendiente |
-| Chromium | Pruebas automatizadas de integración |
-| Google Chrome y Microsoft Edge | Compatibilidad prevista; validación específica pendiente |
-| Mozilla Firefox y Safari | Compatibilidad prevista; pruebas adicionales Firefox/WebKit configuradas, validación pendiente |
-| Equipos móviles y tabletas | Interfaz adaptable; pruebas en dispositivos reales pendientes |
+| No carga el frontend | Node compatible, npm ci y puerto 5173 libre |
+| API no responde | Backend iniciado, puerto 8080 libre, perfil dev |
+| Maven devuelve 429 | Reintentar después; no cambiar versiones ni descargar de repositorios desconocidos |
+| No acepta las credenciales | Base nueva frente a base existente, contraseña cambiada; espera si se alcanza el límite de acceso |
+| No aparece el mapa | Configuración y restricciones de clave Google Maps; sin ella prueba el listado |
+| H2 bloqueado | Cierra el otro proceso que use esa base; no borres archivos para desbloquear |
+| Quiero datos nuevos | Detén backend y usa otro nombre de archivo H2 local, conservando la base anterior |
 
-El mapa requiere una clave autorizada de Google Maps JavaScript API y acceso a sus servicios. H2 permite evaluar los módulos restantes sin conexión a una base institucional.
+## 9. Documentación
 
-## Estado del proyecto
-
-DeepTrack Yaqui se encuentra en desarrollo y validación técnica. La versión de esta rama es **0.98.0-beta.9 — Pre-RC técnico**, destinada a pruebas controladas. [Notas de versión](docs/PRE_RC.md). La rama `main` conserva las versiones integradas; `dev` contiene las entregas más recientes y la guía de pruebas.
-
-La operación institucional requiere validar la integración real con SQL Server, Google Maps, la seguridad, el rendimiento y la aceptación de usuarios. No se recomienda el uso en producción hasta completar estas verificaciones.
-
-## Documentación
-
-- [Guía de desarrollo y pruebas (dev)](docs/GUIA_DESARROLLO.md)
-- [Contrato de integración SQL Server](deploy/sqlserver/README.md)
-- [Protocolo de rendimiento y memoria](docs/RENDIMIENTO_QA.md)
+- [Notas de versión 1.0](docs/VERSION_1_0.md)
+- [Infraestructura local SQL Server, TLS y Nginx](docs/INFRAESTRUCTURA_LOCAL.md)
+- [Laboratorio SQL Server](deploy/sqlserver/lab/README.md)
+- [Rendimiento y memoria](docs/RENDIMIENTO_QA.md)
 - [Criterios de aceptación institucional](docs/BETA_INSTITUCIONAL.md)
-- [Incidencias y mejoras](https://github.com/JorgeRamirez6700/DeepTrack-Yaqui/issues)
+- [Issues](https://github.com/JorgeRamirez6700/DeepTrack-Yaqui/issues)
+
+Al reportar errores, incluye SHA, rol, pasos, resultado esperado/observado y evidencia sin datos sensibles. No incluyas claves, contraseñas o tokens.

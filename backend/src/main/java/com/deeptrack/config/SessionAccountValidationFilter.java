@@ -28,7 +28,7 @@ public class SessionAccountValidationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String ruta = request.getRequestURI().substring(request.getContextPath().length());
-        return ("GET".equals(request.getMethod()) && "/api/auth/csrf".equals(ruta))
+        return ("GET".equals(request.getMethod()) && ("/api/auth/csrf".equals(ruta) || "/api/salud/viva".equals(ruta)))
             || ("POST".equals(request.getMethod()) && "/api/auth/logout".equals(ruta));
     }
 
